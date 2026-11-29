@@ -88,7 +88,7 @@
             background-clip: text;
             -webkit-background-clip: text;
             color: transparent;
-            animation: stats-loading-shimmer 3s linear infinite;
+            animation: stats-loading-shimmer 4s linear infinite;
 
             @media (prefers-reduced-motion: reduce) {
                 animation: none;
