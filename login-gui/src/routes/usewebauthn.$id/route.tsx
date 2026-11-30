@@ -50,6 +50,7 @@ export default function UseWebAuthn() {
         return <Navigate to={`/login/${id}`} replace />;
     }
 
+    const goToLogin = () => navigate(`/login/${id}`);
     const goToOptions = () => navigate(`/options/${id}`, { state: { email } });
 
     return (
@@ -73,7 +74,7 @@ export default function UseWebAuthn() {
                     {I18n.t('webAuthn.otherMethod')}
                 </Button>
             }
-            onBack={goToOptions}
+            onBack={goToLogin}
             backLabel={email}
         >
             <div className={styles.content}>
