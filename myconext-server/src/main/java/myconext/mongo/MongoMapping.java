@@ -111,6 +111,12 @@ public class MongoMapping {
                     institutionIndexes.createIndex(
                             new Index(field, Sort.Direction.ASC).on("created", Sort.Direction.ASC));
                 });
+        //The user search also matches the users with a role of the institution in Invite by their uid. The search uses
+        //a case-insensitive collation, so the plain (@Indexed) uid index can not be used for that part of the query
+        mongoTemplate.indexOps(User.class).createIndex(
+                new Index("uid", Sort.Direction.ASC)
+                        .named("uid_case_insensitive")
+                        .collation(ServiceDeskUserRepository.CASE_INSENSITIVE));
         //tiqr
         mongoTemplate.indexOps(Enrollment.class).createIndex(
                 new Index("key", Sort.Direction.ASC));

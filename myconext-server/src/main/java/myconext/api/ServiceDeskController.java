@@ -17,6 +17,7 @@ import myconext.repository.UserRepository;
 import myconext.verify.AttributeMapper;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 
 @RestController
@@ -45,19 +49,36 @@ public class ServiceDeskController {
     private final AttributeMapper attributeMapper;
     private final Manage manage;
     private final Invite invite;
+    private final Set<String> eduIDSchacHomeOrganizations;
+
+    /**
+     * The users shown to a service desk member: the users with a (external) linked account for the institution, and
+     * the users with a role of the institution in Invite. The roles are by eduperson_principal_name, which is
+     * uid@schac_home_organization for eduID users
+     */
+    private record InstitutionScope(String schacHomeOrganization,
+                                    Map<String, List<String>> rolesByEppn,
+                                    Set<String> roleUids) {
+    }
 
     public ServiceDeskController(UserRepository userRepository,
                                  ExternalUserRepository externalUserRepository,
                                  ServiceDeskUserRepository serviceDeskUserRepository,
                                  AttributeMapper attributeMapper,
                                  Manage manage,
-                                 Invite invite) {
+                                 Invite invite,
+                                 @Value("${schac_home_organizations}") String eduIDSchacHomeOrganizations) {
         this.userRepository = userRepository;
         this.externalUserRepository = externalUserRepository;
         this.serviceDeskUserRepository = serviceDeskUserRepository;
         this.attributeMapper = attributeMapper;
         this.manage = manage;
         this.invite = invite;
+        this.eduIDSchacHomeOrganizations = Stream.of(eduIDSchacHomeOrganizations.split(","))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .map(String::toLowerCase)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @GetMapping("/me")
@@ -84,27 +105,53 @@ public class ServiceDeskController {
         ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
-        String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
-        ServiceDeskUserSearchResult result = serviceDeskUserRepository.search(schacHomeOrganization,
-                query, mfaMethods, blocked, sort, !"desc".equalsIgnoreCase(direction), page, size);
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        //The users with a role are part of the query, so the filters, sorting, total and paging include them
+        ServiceDeskUserSearchResult result = serviceDeskUserRepository.search(scope.schacHomeOrganization(),
+                scope.roleUids(), query, mfaMethods, blocked, sort, !"desc".equalsIgnoreCase(direction), page, size);
 
-        Map<String, List<String>> roles = rolesOfInstitution(schacHomeOrganization);
-        if (roles.isEmpty()) {
+        if (scope.rolesByEppn().isEmpty()) {
             return ResponseEntity.ok(result);
         }
         List<ServiceDeskUser> users = result.users().stream()
-                .map(user -> user.withRoles(roles.getOrDefault(user.eduPersonPrincipalName(), List.of())))
+                .map(user -> user.withRoles(scope.rolesByEppn().getOrDefault(user.eduPersonPrincipalName(), List.of())))
                 .toList();
         return ResponseEntity.ok(new ServiceDeskUserSearchResult(users, result.total(), result.page(), result.pageSize()));
     }
 
+    private InstitutionScope institutionScope(ExternalUser serviceDeskMember) {
+        String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
+        Map<String, List<String>> rolesByEppn = rolesOfInstitution(schacHomeOrganization);
+        return new InstitutionScope(schacHomeOrganization, rolesByEppn, roleUids(rolesByEppn));
+    }
+
     private Map<String, List<String>> rolesOfInstitution(String schacHomeOrganization) {
+        if (!StringUtils.hasText(schacHomeOrganization)) {
+            return Map.of();
+        }
         //The roles in Invite are coupled to the organization GUID of the institution in Manage
         return manage.findIdentityProviderByDomainName(schacHomeOrganization)
                 .map(IdentityProvider::getInstitutionGuid)
                 .filter(StringUtils::hasText)
                 .map(invite::rolesByOrganizationGUID)
                 .orElse(Map.of());
+    }
+
+    /**
+     * The uids of the eduID users, the eppn of an eduID user is uid@schac_home_organization of eduID
+     */
+    private Set<String> roleUids(Map<String, List<String>> rolesByEppn) {
+        return rolesByEppn.keySet().stream()
+                .map(eppn -> {
+                    int indexOfAt = eppn.lastIndexOf('@');
+                    if (indexOfAt <= 0 || !eduIDSchacHomeOrganizations.contains(
+                            eppn.substring(indexOfAt + 1).toLowerCase())) {
+                        return null;
+                    }
+                    return eppn.substring(0, indexOfAt);
+                })
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @GetMapping("/stats")
@@ -128,7 +175,8 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        return ResponseEntity.ok(serviceDeskUserRepository.findDetail(id, serviceDeskMember.getSchacHomeOrganization())
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        return ResponseEntity.ok(serviceDeskUserRepository.findDetail(id, scope.schacHomeOrganization(), scope.roleUids())
                 .orElseThrow(() -> new UserNotFoundException(id)));
     }
 
@@ -142,7 +190,8 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.block(id, serviceDeskMember.getSchacHomeOrganization(),
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        if (!serviceDeskUserRepository.block(id, scope.schacHomeOrganization(), scope.roleUids(),
                 ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
             throw new UserNotFoundException(id);
         }
@@ -160,7 +209,8 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.unblock(id, serviceDeskMember.getSchacHomeOrganization(),
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        if (!serviceDeskUserRepository.unblock(id, scope.schacHomeOrganization(), scope.roleUids(),
                 ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
             throw new UserNotFoundException(id);
         }
@@ -178,7 +228,8 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.resetMfa(id, serviceDeskMember.getSchacHomeOrganization(),
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        if (!serviceDeskUserRepository.resetMfa(id, scope.schacHomeOrganization(), scope.roleUids(),
                 ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
             throw new UserNotFoundException(id);
         }

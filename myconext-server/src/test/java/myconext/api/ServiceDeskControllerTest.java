@@ -206,6 +206,53 @@ class ServiceDeskControllerTest
     }
 
     @Test
+    void searchUsersWithRoleOnly() {
+        confirmIdentityOfMdoe();
+        //jdoe has no linked account for example.com, but has a role of the institution in Invite
+        mockInvite().setRoles("8017e83f-bca7-e911-90f2-0050569571ea",
+                Map.of("1234567890@surfguest.nl", List.of("Guests"), "unknown@eduid.nl", List.of("Nope"),
+                        "mdoe@other.org", List.of("Nope")));
+        try {
+            ServiceDeskUserSearchResult result = search(Map.of("sort", "email"));
+            assertEquals(2, result.total());
+            assertEquals(List.of("jdoe@example.com", "mdoe@example.com"),
+                    result.users().stream().map(user -> user.email()).toList());
+            assertEquals(List.of("Guests"), result.users().getFirst().roles());
+            assertTrue(result.users().get(1).roles().isEmpty());
+            //Paging includes the users with a role
+            ServiceDeskUserSearchResult secondPage = search(Map.of("sort", "email", "size", "1", "page", "1"));
+            assertEquals(2, secondPage.total());
+            assertEquals("mdoe@example.com", secondPage.users().getFirst().email());
+            //Filters apply to the users with a role
+            assertEquals(1, search(Map.of("query", "jdoe")).total());
+
+            String jdoeId = userRepository.findOneUserByEmail("jdoe@example.com").getId();
+            given()
+                    .when()
+                    .pathParam("id", jdoeId)
+                    .get("/myconext/api/servicedesk/users/{id}")
+                    .then()
+                    .statusCode(200);
+        } finally {
+            mockInvite().clear();
+        }
+        assertEquals(1, search(Map.of()).total());
+    }
+
+    @Test
+    void searchUsesUidIndex() {
+        //Same part of the filter and collation as the user search for users with a role in ServiceDeskUserRepository
+        Document filter = new Document("uid", new Document("$in", List.of("1234567890", "mdoe")));
+        Document explain = mongoTemplate.getCollection("users")
+                .find(filter)
+                .collation(ServiceDeskUserRepository.CASE_INSENSITIVE.toMongoCollation())
+                .explain();
+        String winningPlan = explain.get("queryPlanner", Document.class).get("winningPlan", Document.class).toJson();
+        assertTrue(winningPlan.contains("IXSCAN"), winningPlan);
+        assertFalse(winningPlan.contains("COLLSCAN"), winningPlan);
+    }
+
+    @Test
     void stats() {
         seedUsers();
 

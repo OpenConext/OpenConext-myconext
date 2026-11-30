@@ -66,12 +66,14 @@ public class ServiceDeskUserRepository {
 
     /**
      * @param schacHomeOrganization only users with a (external) linked account for this institution are returned
+     * @param roleUids              the uids of the users with a role of the institution in Invite, these are returned as well
      * @param queryString           the name, email or uid of the user, every word must match
      * @param mfaMethods            {@link ServiceDeskUser#MFA_APP} and / or {@link ServiceDeskUser#MFA_PASSKEY}, a user must have at least one
      * @param blocked               null for all users, otherwise only the blocked or the not blocked users
      * @param sortBy                name or email
      */
     public ServiceDeskUserSearchResult search(String schacHomeOrganization,
+                                              Collection<String> roleUids,
                                               String queryString,
                                               List<String> mfaMethods,
                                               Boolean blocked,
@@ -87,7 +89,7 @@ public class ServiceDeskUserRepository {
         int pageNumber = Math.max(0, page);
 
         List<Criteria> criteria = new ArrayList<>();
-        criteria.add(institutionCriteria(schacHomeOrganization));
+        criteria.add(institutionCriteria(schacHomeOrganization, roleUids));
         criteria.addAll(searchCriteria(queryString));
         if (!CollectionUtils.isEmpty(mfaMethods)) {
             criteria.add(mfaCriteria(mfaMethods));
@@ -114,13 +116,18 @@ public class ServiceDeskUserRepository {
 
     /**
      * The schacHomeOrganization is always stored in lowercase, so an exact match can use the indexes created in
-     * MongoMapping: the search uses {@link #CASE_INSENSITIVE} and the matching indexes, the stats the plain ones
+     * MongoMapping: the search uses {@link #CASE_INSENSITIVE} and the matching indexes, the stats the plain ones.
+     * The users with a role of the institution in Invite are matched by their uid, which is indexed as well.
      */
-    private Criteria institutionCriteria(String schacHomeOrganization) {
+    private Criteria institutionCriteria(String schacHomeOrganization, Collection<String> roleUids) {
         String organization = schacHomeOrganization.trim().toLowerCase(Locale.ROOT);
-        return new Criteria().orOperator(
+        List<Criteria> criteria = new ArrayList<>(List.of(
                 Criteria.where("linkedAccounts.schacHomeOrganization").is(organization),
-                Criteria.where("externalLinkedAccounts.schacHomeOrganization").is(organization));
+                Criteria.where("externalLinkedAccounts.schacHomeOrganization").is(organization)));
+        if (!CollectionUtils.isEmpty(roleUids)) {
+            criteria.add(Criteria.where("uid").in(roleUids));
+        }
+        return new Criteria().orOperator(criteria.toArray(Criteria[]::new));
     }
 
     private List<Criteria> searchCriteria(String queryString) {
@@ -165,7 +172,7 @@ public class ServiceDeskUserRepository {
             return new ServiceDeskStats(null, 0, List.of());
         }
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(institutionCriteria(schacHomeOrganization)),
+                Aggregation.match(institutionCriteria(schacHomeOrganization, List.of())),
                 context -> createdPerMonth());
         List<Document> months = mongoTemplate.aggregate(aggregation, User.class, Document.class).getMappedResults();
 
@@ -208,14 +215,14 @@ public class ServiceDeskUserRepository {
     }
 
     /**
-     * @return the user, only if the user has a (external) linked account for the institution
+     * @return the user, only if the user has a (external) linked account or a role (see roleUids) for the institution
      */
-    public Optional<ServiceDeskUserDetail> findDetail(String id, String schacHomeOrganization) {
+    public Optional<ServiceDeskUserDetail> findDetail(String id, String schacHomeOrganization, Collection<String> roleUids) {
         if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
             return Optional.empty();
         }
         Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization)));
+                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
         User user = mongoTemplate.findOne(query, User.class);
         if (user == null) {
             return Optional.empty();
@@ -260,12 +267,13 @@ public class ServiceDeskUserRepository {
      * @param context the details of the activity that is recorded, e.g. the service desk member that reset the MFA
      * @return true if the user is found for the institution, false if the user was not found
      */
-    public boolean resetMfa(String id, String schacHomeOrganization, Map<String, String> context) {
+    public boolean resetMfa(String id, String schacHomeOrganization, Collection<String> roleUids,
+                            Map<String, String> context) {
         if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
             return false;
         }
         Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization)));
+                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
         Activity activity = new Activity(id, ActivityEvent.MFA_RESET, new Date(), context);
         Update update = new Update().unset("surfSecureId")
                 .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
@@ -276,25 +284,27 @@ public class ServiceDeskUserRepository {
      * @param context the details of the activity that is recorded, e.g. the service desk member that blocked the user
      * @return true if the user is found for the institution and blocked, false if the user was not found
      */
-    public boolean block(String id, String schacHomeOrganization, Map<String, String> context) {
-        return updateBlocked(id, schacHomeOrganization, true, ActivityEvent.BLOCKED_ACCOUNT, context);
+    public boolean block(String id, String schacHomeOrganization, Collection<String> roleUids,
+                         Map<String, String> context) {
+        return updateBlocked(id, schacHomeOrganization, roleUids, true, ActivityEvent.BLOCKED_ACCOUNT, context);
     }
 
     /**
      * @param context the details of the activity that is recorded, e.g. the service desk member that deblocked the user
      * @return true if the user is found for the institution and deblocked, false if the user was not found
      */
-    public boolean unblock(String id, String schacHomeOrganization, Map<String, String> context) {
-        return updateBlocked(id, schacHomeOrganization, false, ActivityEvent.DEBLOCKED_ACCOUNT, context);
+    public boolean unblock(String id, String schacHomeOrganization, Collection<String> roleUids,
+                           Map<String, String> context) {
+        return updateBlocked(id, schacHomeOrganization, roleUids, false, ActivityEvent.DEBLOCKED_ACCOUNT, context);
     }
 
-    private boolean updateBlocked(String id, String schacHomeOrganization, boolean blocked, ActivityEvent event,
+    private boolean updateBlocked(String id, String schacHomeOrganization, Collection<String> roleUids, boolean blocked, ActivityEvent event,
                                   Map<String, String> context) {
         if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
             return false;
         }
         Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization)));
+                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
         Activity activity = new Activity(id, event, new Date(), context);
         Update update = new Update().set("blocked", blocked)
                 .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
