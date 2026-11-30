@@ -83,6 +83,7 @@ export default function UsePassword() {
         return <Navigate to={`/login/${id}`} replace />;
     }
 
+    const goToLogin = () => navigate(`/login/${id}`);
     const goToOptions = () => navigate(`/options/${id}`, { state: { email } });
 
     const isValidForm = password !== '';
@@ -112,7 +113,7 @@ export default function UsePassword() {
         <Container
             email={email}
             serviceName={service?.name}
-            onBack={goToOptions}
+            onBack={goToLogin}
             footer={footer}
         >
             <form className={styles.form} onSubmit={handleSubmit}>

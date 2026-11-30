@@ -49,6 +49,7 @@ export const UseAppFlow = ({ email, id }: UseAppFlowProps) => {
         manualCode,
     );
 
+    const goToLogin = () => navigate(`/login/${id}`);
     const goToOptions = () => navigate(`/options/${id}`, { state: { email } });
 
     return (
@@ -60,7 +61,7 @@ export const UseAppFlow = ({ email, id }: UseAppFlowProps) => {
                     <UseAppFooter onOtherMethod={goToOptions} />
                 ) : undefined
             }
-            onBack={goToOptions}
+            onBack={goToLogin}
             backLabel={email}
         >
             {body}
