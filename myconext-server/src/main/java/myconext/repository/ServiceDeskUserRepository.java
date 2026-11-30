@@ -1,6 +1,7 @@
 package myconext.repository;
 
 import myconext.activity.ActivityContext;
+import myconext.model.AccountBlock;
 import myconext.model.Activity;
 import myconext.model.ActivityEvent;
 import myconext.model.EduID;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -59,21 +61,26 @@ public class ServiceDeskUserRepository {
     private static final List<String> SEARCH_FIELDS = List.of("email", "givenName", "familyName", "chosenName", "uid");
 
     private final MongoTemplate mongoTemplate;
+    private final AccountBlockRepository accountBlockRepository;
 
-    public ServiceDeskUserRepository(MongoTemplate mongoTemplate) {
+    public enum BlockResult {
+        DONE, USER_NOT_FOUND, CONFLICT
+    }
+
+    public ServiceDeskUserRepository(MongoTemplate mongoTemplate, AccountBlockRepository accountBlockRepository) {
         this.mongoTemplate = mongoTemplate;
+        this.accountBlockRepository = accountBlockRepository;
     }
 
     /**
-     * @param schacHomeOrganization only users with a (external) linked account for this institution are returned
-     * @param roleUids              the uids of the users with a role of the institution in Invite, these are returned as well
+     * @param scope                 only the users in scope of the service desk member are returned
      * @param queryString           the name, email or uid of the user, every word must match
      * @param mfaMethods            {@link ServiceDeskUser#MFA_APP} and / or {@link ServiceDeskUser#MFA_PASSKEY}, a user must have at least one
-     * @param blocked               null for all users, otherwise only the blocked or the not blocked users
+     * @param blocked               null for all users, otherwise only the users with or without an active block for
+     *                              the institution
      * @param sortBy                name or email
      */
-    public ServiceDeskUserSearchResult search(String schacHomeOrganization,
-                                              Collection<String> roleUids,
+    public ServiceDeskUserSearchResult search(ServiceDeskScope scope,
                                               String queryString,
                                               List<String> mfaMethods,
                                               Boolean blocked,
@@ -81,21 +88,24 @@ public class ServiceDeskUserRepository {
                                               boolean ascending,
                                               int page,
                                               int pageSize) {
-        if (!StringUtils.hasText(schacHomeOrganization)) {
+        if (!scope.isValid()) {
             //Never return all users
             return new ServiceDeskUserSearchResult(List.of(), 0, page, pageSize);
         }
+        String schacHomeOrganization = scope.schacHomeOrganization();
         int size = Math.max(1, Math.min(pageSize, MAX_PAGE_SIZE));
         int pageNumber = Math.max(0, page);
 
         List<Criteria> criteria = new ArrayList<>();
-        criteria.add(institutionCriteria(schacHomeOrganization, roleUids));
+        criteria.add(institutionCriteria(scope));
         criteria.addAll(searchCriteria(queryString));
         if (!CollectionUtils.isEmpty(mfaMethods)) {
             criteria.add(mfaCriteria(mfaMethods));
         }
+        //The number of blocked users of an institution is small, so they are fetched to filter and flag the users
+        Set<String> blockedUserIds = accountBlockRepository.blockedUserIds(scope.institutionGuid());
         if (blocked != null) {
-            criteria.add(blocked ? Criteria.where("blocked").is(true) : Criteria.where("blocked").ne(true));
+            criteria.add(blocked ? Criteria.where("_id").in(blockedUserIds) : Criteria.where("_id").nin(blockedUserIds));
         }
         Query query = new Query(new Criteria().andOperator(criteria))
                 .collation(CASE_INSENSITIVE);
@@ -109,7 +119,7 @@ public class ServiceDeskUserRepository {
         List<User> users = mongoTemplate.find(query.with(PageRequest.of(pageNumber, size, sort)), User.class);
 
         List<ServiceDeskUser> result = users.stream()
-                .map(user -> toServiceDeskUser(user, schacHomeOrganization))
+                .map(user -> toServiceDeskUser(user, schacHomeOrganization, blockedUserIds.contains(user.getId())))
                 .toList();
         return new ServiceDeskUserSearchResult(result, total, pageNumber, size);
     }
@@ -119,6 +129,10 @@ public class ServiceDeskUserRepository {
      * MongoMapping: the search uses {@link #CASE_INSENSITIVE} and the matching indexes, the stats the plain ones.
      * The users with a role of the institution in Invite are matched by their uid, which is indexed as well.
      */
+    private Criteria institutionCriteria(ServiceDeskScope scope) {
+        return institutionCriteria(scope.schacHomeOrganization(), scope.roleUids());
+    }
+
     private Criteria institutionCriteria(String schacHomeOrganization, Collection<String> roleUids) {
         String organization = schacHomeOrganization.trim().toLowerCase(Locale.ROOT);
         List<Criteria> criteria = new ArrayList<>(List.of(
@@ -215,18 +229,18 @@ public class ServiceDeskUserRepository {
     }
 
     /**
-     * @return the user, only if the user has a (external) linked account or a role (see roleUids) for the institution
+     * @return the user, only if the user has a (external) linked account or a role for the institution (see the scope)
      */
-    public Optional<ServiceDeskUserDetail> findDetail(String id, String schacHomeOrganization, Collection<String> roleUids) {
-        if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
+    public Optional<ServiceDeskUserDetail> findDetail(String id, ServiceDeskScope scope) {
+        if (!scope.isValid() || !StringUtils.hasText(id)) {
             return Optional.empty();
         }
-        Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
-        User user = mongoTemplate.findOne(query, User.class);
+        String schacHomeOrganization = scope.schacHomeOrganization();
+        User user = mongoTemplate.findOne(userInScope(id, scope), User.class);
         if (user == null) {
             return Optional.empty();
         }
+        List<AccountBlock> blocks = accountBlockRepository.history(user.getId(), scope.institutionGuid());
         List<String> verifiedBy = user.getExternalLinkedAccounts().stream()
                 .map(ExternalLinkedAccount::getIdpScoping)
                 .filter(Objects::nonNull)
@@ -237,8 +251,8 @@ public class ServiceDeskUserRepository {
                 .anyMatch(ExternalLinkedAccount::areNamesValidated);
         return Optional.of(new ServiceDeskUserDetail(user.getId(), user.getUid(), user.getEduPersonPrincipalName(),
                 user.getEmail(), user.getDerivedGivenName(), user.getDerivedFamilyName(), user.getChosenName(),
-                user.getDerivedDateOfBirth(), namesVerified, user.isBlocked(), mfaMethods(user),
-                affiliations(user, schacHomeOrganization), verifiedBy, activities(user),
+                user.getDerivedDateOfBirth(), namesVerified, blocks.stream().anyMatch(AccountBlock::isActive),
+                blocks, mfaMethods(user), affiliations(user, schacHomeOrganization), verifiedBy, activities(user),
                 institutionName(user, schacHomeOrganization, ProvisionedLinkedAccount::getGivenName),
                 institutionName(user, schacHomeOrganization, ProvisionedLinkedAccount::getFamilyName)));
     }
@@ -267,48 +281,65 @@ public class ServiceDeskUserRepository {
      * @param context the details of the activity that is recorded, e.g. the service desk member that reset the MFA
      * @return true if the user is found for the institution, false if the user was not found
      */
-    public boolean resetMfa(String id, String schacHomeOrganization, Collection<String> roleUids,
-                            Map<String, String> context) {
-        if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
+    public boolean resetMfa(String id, ServiceDeskScope scope, Map<String, String> context) {
+        if (!scope.isValid() || !StringUtils.hasText(id)) {
             return false;
         }
-        Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
+        Query query = userInScope(id, scope);
         Activity activity = new Activity(id, ActivityEvent.MFA_RESET, new Date(), context);
         Update update = new Update().unset("surfSecureId")
                 .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
         return mongoTemplate.updateFirst(query, update, User.class).getMatchedCount() > 0;
     }
 
+    private Query userInScope(String id, ServiceDeskScope scope) {
+        return new Query(new Criteria().andOperator(Criteria.where("_id").is(id), institutionCriteria(scope)));
+    }
+
     /**
+     * Blocks the account of the user for all services of the institution, see {@link AccountBlock}
+     *
      * @param context the details of the activity that is recorded, e.g. the service desk member that blocked the user
-     * @return true if the user is found for the institution and blocked, false if the user was not found
+     * @return {@link BlockResult#CONFLICT} if the user is already blocked for the institution
      */
-    public boolean block(String id, String schacHomeOrganization, Collection<String> roleUids,
-                         Map<String, String> context) {
-        return updateBlocked(id, schacHomeOrganization, roleUids, true, ActivityEvent.BLOCKED_ACCOUNT, context);
+    public BlockResult block(String id, ServiceDeskScope scope, String reason, AccountBlock.Actor actor,
+                             Map<String, String> context) {
+        if (!scope.isValid() || !scope.canBlock() || !StringUtils.hasText(id) ||
+                !mongoTemplate.exists(userInScope(id, scope), User.class)) {
+            return BlockResult.USER_NOT_FOUND;
+        }
+        AccountBlock accountBlock = new AccountBlock(id, scope.institutionGuid(), scope.schacHomeOrganization(),
+                reason, actor);
+        if (!accountBlockRepository.block(accountBlock)) {
+            return BlockResult.CONFLICT;
+        }
+        recordActivity(id, ActivityEvent.BLOCKED_ACCOUNT, context);
+        return BlockResult.DONE;
     }
 
     /**
+     * Deactivates the active block of the user for the institution, the block itself is kept
+     *
      * @param context the details of the activity that is recorded, e.g. the service desk member that deblocked the user
-     * @return true if the user is found for the institution and deblocked, false if the user was not found
+     * @return {@link BlockResult#CONFLICT} if the user is not blocked for the institution
      */
-    public boolean unblock(String id, String schacHomeOrganization, Collection<String> roleUids,
-                           Map<String, String> context) {
-        return updateBlocked(id, schacHomeOrganization, roleUids, false, ActivityEvent.DEBLOCKED_ACCOUNT, context);
+    public BlockResult unblock(String id, ServiceDeskScope scope, String removalReason, AccountBlock.Actor actor,
+                               Map<String, String> context) {
+        if (!scope.isValid() || !scope.canBlock() || !StringUtils.hasText(id) ||
+                !mongoTemplate.exists(userInScope(id, scope), User.class)) {
+            return BlockResult.USER_NOT_FOUND;
+        }
+        if (!accountBlockRepository.unblock(id, scope.institutionGuid(), actor, removalReason)) {
+            return BlockResult.CONFLICT;
+        }
+        recordActivity(id, ActivityEvent.DEBLOCKED_ACCOUNT, context);
+        return BlockResult.DONE;
     }
 
-    private boolean updateBlocked(String id, String schacHomeOrganization, Collection<String> roleUids, boolean blocked, ActivityEvent event,
-                                  Map<String, String> context) {
-        if (!StringUtils.hasText(schacHomeOrganization) || !StringUtils.hasText(id)) {
-            return false;
-        }
-        Query query = new Query(new Criteria().andOperator(
-                Criteria.where("_id").is(id), institutionCriteria(schacHomeOrganization, roleUids)));
+    private void recordActivity(String id, ActivityEvent event, Map<String, String> context) {
         Activity activity = new Activity(id, event, new Date(), context);
-        Update update = new Update().set("blocked", blocked)
-                .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
-        return mongoTemplate.updateFirst(query, update, User.class).getMatchedCount() > 0;
+        Update update = new Update().push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
+        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(id)), update, User.class);
     }
 
     /**
@@ -336,13 +367,13 @@ public class ServiceDeskUserRepository {
         return activities;
     }
 
-    private ServiceDeskUser toServiceDeskUser(User user, String schacHomeOrganization) {
+    private ServiceDeskUser toServiceDeskUser(User user, String schacHomeOrganization, boolean blocked) {
         String name = String.join(" ",
                 Stream.of(StringUtils.hasText(user.getChosenName()) ? user.getChosenName() : user.getGivenName(),
                                 user.getFamilyName())
                         .filter(StringUtils::hasText)
                         .toList());
-        return new ServiceDeskUser(user.getId(), user.getUid(), name, user.getEmail(), user.isBlocked(),
+        return new ServiceDeskUser(user.getId(), user.getUid(), name, user.getEmail(), blocked,
                 mfaMethods(user), affiliations(user, schacHomeOrganization), List.of(),
                 user.getEduPersonPrincipalName());
     }

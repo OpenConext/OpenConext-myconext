@@ -222,6 +222,22 @@ public class UserController implements UserAuthentication {
     }
 
     @Hidden
+    @GetMapping("/idp/service/blocked/{id}")
+    public Map<String, String> blockedService(@PathVariable("id") String id) {
+        //Only for login requests that are stopped because the institution blocked the user, see AccountBlockGuard
+        SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository.findById(id)
+                .filter(request -> StringUtils.hasText(request.getBlockedInstitutionGuid()))
+                .orElseThrow(() -> new ExpiredAuthenticationException("Expired or not blocked samlAuthenticationRequest: " + id));
+        String institutionGuid = samlAuthenticationRequest.getBlockedInstitutionGuid();
+        Optional<IdentityProvider> identityProvider = manage.findIdentityProviderByInstitutionGUID(institutionGuid);
+        Map<String, String> result = new HashMap<>();
+        result.put("serviceName", samlAuthenticationRequest.getServiceName());
+        result.put("institutionName", identityProvider.map(IdentityProvider::getName).orElse(null));
+        result.put("institutionNameNl", identityProvider.map(IdentityProvider::getNameNl).orElse(null));
+        return result;
+    }
+
+    @Hidden
     @GetMapping("/idp/me/{hash}")
     public UserResponse userInfo(@PathVariable("hash") String hash) {
         SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository.findByHash(hash)

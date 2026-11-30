@@ -12,6 +12,8 @@ import java.util.List;
  * @param institutionGivenName  the given name of the linked account at the institution of the service desk member
  * @param institutionFamilyName the family name of the linked account at the institution of the service desk member
  * @param activities        all recorded activities, most recent first
+ * @param blocked           if the user has an active block for the institution of the service desk member
+ * @param blocks            all blocks - active and removed - for the institution of the service desk member, most recent first
  */
 public record ServiceDeskUserDetail(String id,
                                     String uid,
@@ -23,6 +25,7 @@ public record ServiceDeskUserDetail(String id,
                                     Date dateOfBirth,
                                     boolean namesVerified,
                                     boolean blocked,
+                                    List<AccountBlock> blocks,
                                     List<String> mfaMethods,
                                     List<String> affiliations,
                                     List<String> verifiedBy,

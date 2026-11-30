@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { ProhibitIcon } from '@phosphor-icons/react';
 import {
     AlertDialog,
@@ -13,6 +15,7 @@ import {
 } from '@surfnet/curve-react';
 
 import I18n from '../locale/I18n';
+import { BlockReasonField } from './BlockReasonField';
 import './BlockUserDialog.scss';
 
 type BlockUserDialogProps = {
@@ -20,7 +23,7 @@ type BlockUserDialogProps = {
     institution?: string;
     isPending: boolean;
     isError: boolean;
-    onConfirm: () => void;
+    onConfirm: (reason: string) => void;
     onClose: () => void;
 };
 
@@ -34,6 +37,7 @@ export const BlockUserDialog = ({
     onClose,
 }: BlockUserDialogProps) => {
     const params = { name, institution: institution ?? '' };
+    const [reason, setReason] = useState('');
     return (
         <AlertDialog open onOpenChange={(open) => !open && onClose()}>
             <AlertDialogContent className="block-user">
@@ -60,6 +64,13 @@ export const BlockUserDialog = ({
                                 </li>
                             ))}
                         </ul>
+                        <BlockReasonField
+                            id="block-reason"
+                            label={I18n.t('blockUser.reason')}
+                            placeholder={I18n.t('blockUser.reasonPlaceholder')}
+                            value={reason}
+                            onChange={setReason}
+                        />
                         {isError && (
                             <FieldError>{I18n.t('blockUser.error')}</FieldError>
                         )}
@@ -71,8 +82,8 @@ export const BlockUserDialog = ({
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant="destructive"
-                        disabled={isPending}
-                        onClick={onConfirm}
+                        disabled={isPending || !reason.trim()}
+                        onClick={() => onConfirm(reason.trim())}
                     >
                         {I18n.t('blockUser.confirm')}
                     </AlertDialogAction>

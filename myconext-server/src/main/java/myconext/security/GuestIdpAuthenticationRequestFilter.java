@@ -130,6 +130,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private final String defaultAffiliateEmailDomain;
     private final DefaultSAMLService samlService;
     private final CookieValueEncoder cookieValueEncoder;
+    private AccountBlockGuard accountBlockGuard;
 
     public GuestIdpAuthenticationRequestFilter(AccountRedirectResolver accountRedirectResolver,
                                                Manage manage,
@@ -157,8 +158,10 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                                                SAMLConfiguration configuration,
                                                IdentityProviderMetaData identityProviderMetaData,
                                                CookieValueEncoder cookieValueEncoder,
-                                               SecurityContextRepository securityContextRepository) {
+                                               SecurityContextRepository securityContextRepository,
+                                               AccountBlockGuard accountBlockGuard) {
         this.cookieValueEncoder = cookieValueEncoder;
+        this.accountBlockGuard = accountBlockGuard;
         this.ssoSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/SSO/**");
         this.magicSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/magic/**");
         this.continueAfterLoginSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/continue/**");
@@ -263,6 +266,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
 
         // Use the returned instance for further operations as the save operation has added the _id
         samlAuthenticationRequest.setServiceName(serviceName);
+        samlAuthenticationRequest.setRequesterEntityIds(requesterIds(authnRequest));
         //Remember the GUI for callbacks from external parties, that do not arrive on the host of the GUI
         samlAuthenticationRequest.setGuiRedirectUrl(accountRedirectResolver.resolve(request));
         samlAuthenticationRequest = authenticationRequestRepository.save(samlAuthenticationRequest);
@@ -442,6 +446,18 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         Scoping scoping = authenticationRequest.getScoping();
         List<RequesterID> requesterIDS = scoping != null ? scoping.getRequesterIDs() : null;
         return CollectionUtils.isEmpty(requesterIDS) ? issuerValue : requesterIDS.getFirst().getURI();
+    }
+
+    /**
+     * All RequesterID's of the Scoping, a request can be proxied by multiple parties
+     */
+    private List<String> requesterIds(AuthnRequest authenticationRequest) {
+        Scoping scoping = authenticationRequest.getScoping();
+        List<RequesterID> requesterIDS = scoping != null ? scoping.getRequesterIDs() : null;
+        return CollectionUtils.isEmpty(requesterIDS) ? new ArrayList<>() : requesterIDS.stream()
+                .map(RequesterID::getURI)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private boolean nudgeMagicLink(AuthnRequest authenticationRequest) {
@@ -648,7 +664,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private void doSendAssertion(HttpServletRequest request,
                                  HttpServletResponse response,
                                  SamlAuthenticationRequest samlAuthenticationRequest,
-                                 User user) {
+                                 User user) throws IOException {
         //ensure the magic link can't be used twice
         samlAuthenticationRequest.setHash(null);
 
@@ -678,6 +694,31 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             addTiqrCookie(response, user);
         }
         sendAssertion(request, response, samlAuthenticationRequest, user);
+    }
+
+    /**
+     * Stops the flow - no assertion is sent back - if an institution has blocked the user for the requested service,
+     * and shows the user the information about the block. The user stays logged in, the account is only blocked for
+     * the services of the institution.
+     */
+    private boolean blockedByInstitution(HttpServletResponse response,
+                                         SamlAuthenticationRequest samlAuthenticationRequest,
+                                         User user) throws IOException {
+        if (accountBlockGuard == null) {
+            return false;
+        }
+        Optional<String> blockingInstitution = accountBlockGuard.blockingInstitution(user, samlAuthenticationRequest);
+        if (blockingInstitution.isEmpty()) {
+            return false;
+        }
+        LOG.info(String.format("User %s is blocked by institution %s for service %s",
+                user.getUsername(), blockingInstitution.get(), samlAuthenticationRequest.getRequesterEntityId()));
+        samlAuthenticationRequest.setBlockedInstitutionGuid(blockingInstitution.get());
+        //Ensure the magic link can't be used to continue the flow
+        samlAuthenticationRequest.setHash(null);
+        authenticationRequestRepository.save(samlAuthenticationRequest);
+        response.sendRedirect(accountRedirectResolver.resolveLoginGui() + "/blocked/" + samlAuthenticationRequest.getId());
+        return true;
     }
 
     private void finishStepUp(SamlAuthenticationRequest samlAuthenticationRequest) {
@@ -744,7 +785,11 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private void sendAssertion(HttpServletRequest request,
                                HttpServletResponse response,
                                SamlAuthenticationRequest samlAuthenticationRequest,
-                               User user) {
+                               User user) throws IOException {
+        //At the very end of the flow, after all factors and steps, and also for users with an existing session
+        if (blockedByInstitution(response, samlAuthenticationRequest, user)) {
+            return;
+        }
         String relayState = samlAuthenticationRequest.getRelayState();
         String requesterEntityId = samlAuthenticationRequest.getRequesterEntityId();
 

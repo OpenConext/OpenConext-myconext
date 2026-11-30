@@ -36,6 +36,27 @@ export const useServiceNameByHash = (hash: string, enabled = true) =>
         staleTime: SERVICE_NAME_STALE_TIME_MS,
     });
 
+// The service and institution of a login that is stopped, because the institution blocked the eduID
+export type BlockedService = {
+    serviceName?: string;
+    institutionName?: string;
+    institutionNameNl?: string;
+};
+
+export const fetchBlockedService = async (
+    id: string,
+): Promise<BlockedService> =>
+    apiFetch<BlockedService>(
+        `/myconext/api/idp/service/blocked/${encodeURIComponent(id)}`,
+    );
+export const useBlockedService = (id: string) =>
+    useQuery({
+        queryKey: ['blockedService', id],
+        queryFn: () => fetchBlockedService(id),
+        enabled: id !== '',
+        retry: false,
+    });
+
 // Login methods
 export const fetchLoginMethods = async (email: string): Promise<string[]> =>
     apiFetch<string[]>('/myconext/api/idp/service/email', {
