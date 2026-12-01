@@ -149,7 +149,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
         body.put("eduperson_principal_name", "1234567890@surfguest.nl");
         String authenticationRequestId = samlAuthnRequest();
         doRedirectResult(body, authenticationRequestId,
-                "http://localhost:3000/eppn-already-linked/");
+                "http://localhost:3004/eppn-already-linked/");
     }
 
     @Test
@@ -162,7 +162,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authenticationRequestId = samlAuthnRequest();
         User user = doRedirectResult(body, authenticationRequestId,
-                "http://localhost:3000/attribute-missing/");
+                "http://localhost:3004/attribute-missing/");
         assertTrue(user.getLinkedAccounts().isEmpty());
 
     }
@@ -199,7 +199,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authnContext = readFile("request_authn_context_validated_name.xml");
 
-        User user = doRedirect(body, authnContext, "http://localhost:8081/saml/guest-idp/magic?h");
+        User user = doRedirect(body, authnContext, "http://localhost:3004/saml/guest-idp/magic?h");
         LinkedAccount linkedAccount = user.getLinkedAccounts().get(0);
 
         assertEquals("Roger", linkedAccount.getGivenName());
@@ -214,7 +214,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authnContext = readFile("request_authn_context_validated_name.xml");
 
-        doRedirect(body, authnContext, "http://localhost:3000/valid-name-missing/");
+        doRedirect(body, authnContext, "http://localhost:3004/valid-name-missing/");
     }
 
     @Test
@@ -225,7 +225,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authnContext = readFile("request_authn_context_affiliation_student.xml");
 
-        doRedirect(body, authnContext, "http://localhost:3000/affiliation-missing");
+        doRedirect(body, authnContext, "http://localhost:3004/affiliation-missing");
     }
 
     @Test
@@ -254,7 +254,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authenticationRequestId = samlAuthnRequest();
         User user = doRedirectResult(userInfo, authenticationRequestId,
-                "http://localhost:3000/eppn-already-linked/");
+                "http://localhost:3004/eppn-already-linked/");
         assertEquals(0, user.getLinkedAccounts().size());
     }
 
@@ -269,14 +269,14 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
 
         String authenticationRequestId = samlAuthnRequest();
         User user = doRedirectResult(userInfo, authenticationRequestId,
-                "http://localhost:3000/eppn-already-linked/");
+                "http://localhost:3004/eppn-already-linked/");
         assertEquals(0, user.getLinkedAccounts().size());
     }
 
     private User doRedirect(Map<Object, Object> userInfo) throws IOException {
         String authenticationRequestId = samlAuthnRequest();
         return doRedirectResult(userInfo, authenticationRequestId,
-                "http://localhost:8081/saml/guest-idp/magic?h=");
+                "http://localhost:3004/saml/guest-idp/magic?h=");
     }
 
     private User doRedirect(Map<Object, Object> userInfo, String loaContext, String expectedLocation) throws IOException {
@@ -328,7 +328,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .queryParam("state", stateParameterIdP(authenticationRequestId))
                 .get("/myconext/api/idp/oidc/redirect")
                 .getHeader("Location");
-        assertEquals("http://localhost:3000/expired", location);
+        assertEquals("http://localhost:3004/expired", location);
         assertEquals(0, userRepository.findOneUserByEmail("mdoe@example.com").getLinkedAccounts().size());
     }
 
@@ -341,7 +341,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/idp/oidc/redirect")
                 .getHeader("Location");
-        assertEquals("http://localhost:3000/expired", location);
+        assertEquals("http://localhost:3004/expired", location);
     }
 
     @Test
@@ -431,7 +431,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/sp/oidc/redirect")
                 .getHeader("Location");
-        assertEquals("http://localhost:3001/personal?institution=some%40institute.nl", location);
+        assertEquals("http://localhost:3003/personal?institution=some%40institute.nl", location);
 
         User user = userRepository.findOneUserByEmail("jdoe@example.com");
         assertEquals(3, user.getLinkedAccounts().size());
@@ -621,7 +621,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/sp/create-from-institution/oidc-redirect")
                 .getHeader("Location");
-        assertEquals("http://localhost:3001/create-from-institution/eppn-already-linked?fromInstitution=true&email=jdoe%40example.com",
+        assertEquals("http://localhost:3003/create-from-institution/eppn-already-linked?fromInstitution=true&email=jdoe%40example.com",
                 location);
     }
 
@@ -648,7 +648,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/sp/create-from-institution/oidc-redirect")
                 .getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3001/create-from-institution/attribute-missing"));
+        assertTrue(location.startsWith("http://localhost:3003/create-from-institution/attribute-missing"));
     }
 
     @Test
@@ -818,37 +818,6 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .put("/myconext/api/sp/create-from-institution/verify")
                 .getHeader("Location");
         User user = userRepository.findUserByEmailAndRateLimitedFalse("new@example.com").get();
-        assertEquals("http://localhost:3000/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), location);
-    }
-
-    @SneakyThrows
-    @Test
-    public void spCreateFromInstitutionLinkFromInstitutionFinishLoginGui() throws JsonProcessingException {
-        Map<Object, Object> userInfo = userInfoMap("new-user@qwerty.com");
-        String hash = getHashFromCreateInstitutionFlow(userInfo);
-        CreateInstitutionEduID createInstitutionEduID = new CreateInstitutionEduID(hash, "new@example.com", true);
-        given()
-                .when()
-                .contentType(ContentType.JSON)
-                .body(createInstitutionEduID)
-                .post("/myconext/api/sp/create-from-institution/email")
-                .then()
-                .statusCode(200);
-
-        //The flow was started by my-gui, see the 'app' parameter
-        RequestInstitutionEduID requestInstitutionEduID = requestInstitutionEduIDRepository.findByHash(hash).get();
-        requestInstitutionEduID.setGui("login");
-        requestInstitutionEduIDRepository.save(requestInstitutionEduID);
-        VerifyOneTimeLoginCode verifyOneTimeLoginCode = new VerifyOneTimeLoginCode(requestInstitutionEduID.getOneTimeLoginCode().getCode(), null, requestInstitutionEduID.getHash());
-        //have to sleep some time, otherwise now() < createdAt + delay
-        Thread.sleep(1000);
-        String location = given().redirects().follow(false)
-                .when()
-                .contentType(ContentType.JSON)
-                .body(verifyOneTimeLoginCode)
-                .put("/myconext/api/sp/create-from-institution/verify")
-                .getHeader("Location");
-        User user = userRepository.findUserByEmailAndRateLimitedFalse("new@example.com").get();
         assertEquals("http://localhost:3004/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), location);
     }
 
@@ -878,7 +847,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .put("/myconext/api/sp/create-from-institution/verify")
                 .getHeader("Location");
         User user = userRepository.findUserByEmailAndRateLimitedFalse("jdoe@example.com").get();
-        assertEquals("http://localhost:3000/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), location);
+        assertEquals("http://localhost:3004/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), location);
     }
 
     @SneakyThrows
@@ -1014,7 +983,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 });
 
         User user = userRepository.findUserByEmailAndRateLimitedFalse("new@example.com").get();
-        assertEquals("http://localhost:3000/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), response.get("location"));
+        assertEquals("http://localhost:3004/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), response.get("location"));
     }
 
     @Test
@@ -1100,7 +1069,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/sp/verify/redirect")
                 .getHeader("Location");
 
-        assertTrue(location.startsWith("http://localhost:3001/personal?verify="));
+        assertTrue(location.startsWith("http://localhost:3003/personal?verify="));
 
         User user = userRepository.findOneUserByEmail("jdoe@example.com");
         assertEquals(1, user.getExternalLinkedAccounts().size());
@@ -1134,7 +1103,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/sp/verify/redirect")
                 .getHeader("Location");
 
-        assertTrue(location.startsWith("http://localhost:3001/external-account-linked-error"));
+        assertTrue(location.startsWith("http://localhost:3003/external-account-linked-error"));
     }
 
     @Test
@@ -1176,7 +1145,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/idp/verify/redirect")
                 .getHeader("Location");
 
-        assertTrue(location.startsWith("http://localhost:8081/saml/guest-idp/magic?h="));
+        assertTrue(location.startsWith("http://localhost:3004/saml/guest-idp/magic?h="));
 
         User user = userRepository.findOneUserByEmail("jdoe@example.com");
         assertEquals(1, user.getExternalLinkedAccounts().size());
@@ -1188,7 +1157,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .cookie(BROWSER_SESSION_COOKIE_NAME, "true")
                 .get("/saml/guest-idp/magic")
                 .header("Location");
-        assertTrue(location.startsWith("http://localhost:3000/confirm-stepup?h="));
+        assertTrue(location.startsWith("http://localhost:3004/confirm-stepup?h="));
     }
 
     @Test
@@ -1223,7 +1192,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/idp/verify/redirect")
                 .getHeader("Location");
 
-        assertTrue(location.startsWith("http://localhost:3000/external-account-linked-error?"));
+        assertTrue(location.startsWith("http://localhost:3004/external-account-linked-error?"));
     }
 
     private Map<Object, Object> userInfoMap(String eppn) {
@@ -1256,7 +1225,7 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/sp/create-from-institution/oidc-redirect")
                 .getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3001/create-from-institution/link/"));
+        assertTrue(location.startsWith("http://localhost:3003/create-from-institution/link/"));
 
         return location.substring(location.indexOf("link/") + "link/".length());
     }

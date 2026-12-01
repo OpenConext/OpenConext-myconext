@@ -39,7 +39,7 @@ public class UserControllerUseAppDisabledTest extends AbstractIntegrationTest {
                 .cookie(BROWSER_SESSION_COOKIE_NAME, "true")
                 .get("/saml/guest-idp/magic");
         String location = confirmResponse.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/remember?h="));
+        assertTrue(location.startsWith("http://localhost:3004/remember?h="));
     }
 }
 

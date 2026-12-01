@@ -1,0 +1,13 @@
+# Points the server to the legacy GUIs (account-gui on port 3000 and myconext-gui on port 3001) instead of the
+# new login-gui (3004) and my-gui (3003), which are the default. Only for testing the legacy GUIs locally, e.g.
+# run with --spring.profiles.active=local,legacy-gui
+
+login_gui_redirect_url: http://localhost:3000
+account_origin: http://localhost:3000
+my_gui_redirect_url: http://localhost:3001
+continue_after_login_url: http://localhost:8081/saml/guest-idp/continue
+
+email:
+  magic-link-url: http://localhost:8081/saml/guest-idp/magic
+  my-gui-url: http://localhost:3001
+  idp-surfconext-url: http://localhost:3000

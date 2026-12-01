@@ -1,6 +1,5 @@
 package myconext.mail;
 
-import myconext.security.GuiRedirectResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import myconext.repository.EmailsSendRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,14 +35,8 @@ public class MailConfiguration {
     @Value("${email.error}")
     private String errorEmail;
 
-    @Value("${email.my-surfconext-url}")
-    private String mySURFconextURL;
-
     @Value("${email.my-gui-url}")
     private String myGuiURL;
-
-    @Autowired
-    private GuiRedirectResolver guiRedirectResolver;
 
     @Value("${email.idp-surfconext-url}")
     private String loginSURFconextURL;
@@ -75,9 +68,8 @@ public class MailConfiguration {
                 emailFromNewDevice,
                 errorEmail,
                 supportEmail,
-                () -> guiRedirectResolver.select(mySURFconextURL, myGuiURL),
-                // mobile links open the client/mobile page of account-gui; login-gui does not have it yet
-                () -> loginSURFconextURL,
+                myGuiURL,
+                loginSURFconextURL,
                 objectMapper,
                 mailTemplatesDirectory,
                 emailsSendRepository,

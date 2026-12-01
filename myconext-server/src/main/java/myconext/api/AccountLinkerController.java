@@ -13,8 +13,6 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import myconext.security.AccountRedirectResolver;
-import myconext.security.GuiRedirectResolver;
 import myconext.activity.ActivityContext;
 import myconext.activity.ActivityRecorder;
 import myconext.config.CreateFromInstitutionProperties;
@@ -92,9 +90,7 @@ public class AccountLinkerController implements UserAuthentication {
     private final String clientId;
     private final String clientSecret;
     private final String idpFlowRedirectUri;
-    private final String spFlowRedirectUri;
     private final String mobileFlowRedirectUri;
-    private final String spCreateFromInstitutionRedirectUri;
     private final AuthenticationRequestRepository authenticationRequestRepository;
     private final RequestInstitutionEduIDRepository requestInstitutionEduIDRepository;
     private final LinkAccountRequestRepository linkAccountRequestRepository;
@@ -102,13 +98,11 @@ public class AccountLinkerController implements UserAuthentication {
     private final MailBox mailBox;
     private final AttributeMapper attributeMapper;
     private final String magicLinkUrl;
-    private final AccountRedirectResolver accountRedirectResolver;
-    private final String accountRedirectUrl;
-    private final GuiRedirectResolver guiRedirectResolver;
+    private final String loginGuiRedirectUrl;
+    private final String myGuiRedirectUrl;
     private final String myGuiSpFlowRedirectUri;
     private final String myGuiSpCreateFromInstitutionRedirectUri;
     private final String myGuiSpVerifyRedirectUri;
-    private final String myconextBasePath;
     private final long removalValidatedDurationDays;
     private final String myConextSpEntityId;
     private final Manage manage;
@@ -126,7 +120,6 @@ public class AccountLinkerController implements UserAuthentication {
     private final String verifySecret;
     private final String verifyClientId;
     private final String verifyBaseUri;
-    private final String spVerifyRedirectUri;
     private final String mobileVerifyRedirectUri;
     private final String idpVerifyRedirectUri;
 
@@ -146,16 +139,13 @@ public class AccountLinkerController implements UserAuthentication {
             @Value("${myconext_entityid}") String myconextEntityid,
             @Value("${schac_home_organizations}") String schacHomeOrganizations,
             @Value("${email.magic-link-url}") String magicLinkUrl,
-            AccountRedirectResolver accountRedirectResolver,
-            @Value("${account_redirect_url}") String accountRedirectUrl,
+            @Value("${login_gui_redirect_url}") String loginGuiRedirectUrl,
+            @Value("${my_gui_redirect_url}") String myGuiRedirectUrl,
             @Value("${oidc.client-id}") String clientId,
             @Value("${oidc.secret}") String clientSecret,
             @Value("${oidc.idp-flow-redirect-url}") String idpFlowRedirectUri,
-            @Value("${oidc.sp-flow-redirect-url}") String spFlowRedirectUri,
             @Value("${oidc.mobile-flow-redirect-url}") String mobileFlowRedirectUri,
-            @Value("${oidc.sp-create-from-institution-redirect-url}") String spCreateFromInstitutionRedirectUri,
             @Value("${oidc.base-url}") String oidcBaseUrl,
-            @Value("${myconext_base_path}") String myconextBasePath,
             @Value("${linked_accounts.removal-duration-days-validated}") long removalValidatedDurationDays,
             @Value("${account_linking.myconext_sp_entity_id}") String myConextSpEntityId,
             @Value("${feature.create_eduid_institution_enabled}") boolean createEduIDInstitutionEnabled,
@@ -165,14 +155,12 @@ public class AccountLinkerController implements UserAuthentication {
             @Value("${email_guessing_sleep_millis}") int emailGuessingSleepMillis,
             @Value("${verify.client_id}") String verifyClientId,
             @Value("${verify.secret}") String verifySecret,
-            @Value("${verify.sp_verify_redirect_url}") String spVerifyRedirectUri,
             @Value("${verify.idp_verify_redirect_url}") String idpVerifyRedirectUri,
             @Value("${verify.mobile_verify_redirect_url}") String mobileVerifyRedirectUri,
             @Value("${verify.base_uri}") String verifyBaseUri,
             @Value("${verify.issuers_path}") Resource issuersResource,
             ObjectMapper objectMapper,
             ActivityRecorder activityRecorder,
-            GuiRedirectResolver guiRedirectResolver,
             @Value("${oidc.my-gui-sp-flow-redirect-url}") String myGuiSpFlowRedirectUri,
             @Value("${oidc.my-gui-sp-create-from-institution-redirect-url}") String myGuiSpCreateFromInstitutionRedirectUri,
             @Value("${verify.my_gui_sp_verify_redirect_url}") String myGuiSpVerifyRedirectUri) throws IOException {
@@ -188,19 +176,15 @@ public class AccountLinkerController implements UserAuthentication {
         this.schacHomeOrganization = Stream.of(schacHomeOrganizations.split(",")).map(String::trim).toList().getFirst();
         this.myconextEntityid = myconextEntityid;
         this.magicLinkUrl = magicLinkUrl;
-        this.accountRedirectResolver = accountRedirectResolver;
-        this.accountRedirectUrl = accountRedirectUrl;
-        this.guiRedirectResolver = guiRedirectResolver;
+        this.loginGuiRedirectUrl = loginGuiRedirectUrl;
+        this.myGuiRedirectUrl = myGuiRedirectUrl;
         this.myGuiSpFlowRedirectUri = myGuiSpFlowRedirectUri;
         this.myGuiSpCreateFromInstitutionRedirectUri = myGuiSpCreateFromInstitutionRedirectUri;
         this.myGuiSpVerifyRedirectUri = myGuiSpVerifyRedirectUri;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.idpFlowRedirectUri = idpFlowRedirectUri;
-        this.spFlowRedirectUri = spFlowRedirectUri;
         this.mobileFlowRedirectUri = mobileFlowRedirectUri;
-        this.spCreateFromInstitutionRedirectUri = spCreateFromInstitutionRedirectUri;
-        this.myconextBasePath = myconextBasePath;
         this.oidcBaseUrl = oidcBaseUrl;
         this.removalValidatedDurationDays = removalValidatedDurationDays;
         this.myConextSpEntityId = myConextSpEntityId;
@@ -213,7 +197,6 @@ public class AccountLinkerController implements UserAuthentication {
         this.verifySecret = verifySecret;
         this.verifyBaseUri = verifyBaseUri;
         this.mobileVerifyRedirectUri = mobileVerifyRedirectUri;
-        this.spVerifyRedirectUri = spVerifyRedirectUri;
         this.idpVerifyRedirectUri = idpVerifyRedirectUri;
 
         List<IdinIssuers> idinIssuers = objectMapper.readValue(issuersResource.getInputStream(), new TypeReference<>() {
@@ -231,7 +214,7 @@ public class AccountLinkerController implements UserAuthentication {
 
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findByIdAndNotExpiredAndUserAuthenticated(id);
         if (!optionalSamlAuthenticationRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(accountRedirectResolver.resolve(request) + "/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(loginGuiRedirectUrl + "/expired")).build();
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
 
@@ -241,7 +224,7 @@ public class AccountLinkerController implements UserAuthentication {
         LOG.info(String.format("Start IdP link account flow for user %s", user.getEmail()));
 
         String linkState = newLinkState(user);
-        String state = String.format("id=%s&state=%s&gui=%s", id, linkState, accountRedirectResolver.marker(request));
+        String state = String.format("id=%s&state=%s", id, linkState);
         UriComponents uriComponents = doStartLinkAccountFlow(state, idpFlowRedirectUri, forceAuth, samlAuthenticationRequest.getRequesterEntityId(), null);
         return ResponseEntity.status(HttpStatus.FOUND).location(uriComponents.toUri()).build();
     }
@@ -251,19 +234,16 @@ public class AccountLinkerController implements UserAuthentication {
     public ResponseEntity<Map<String, String>> createFromInstitution(HttpServletRequest request,
                                                                      @RequestParam(value = "forceAuth", required = false, defaultValue = "false") boolean forceAuth,
                                                                      @RequestParam(value = "return_to", required = false) String returnTo,
-                                                                     @RequestParam(value = "login_hint", required = false) String loginHint,
-                                                                     @RequestParam(value = "app", required = false) String app) {
+                                                                     @RequestParam(value = "login_hint", required = false) String loginHint) {
         LOG.info("Start create from institution");
         HttpSession session = request.getSession(true);
         String state = session.getId();
         String validatedReturnUrl = validateReturnUrl(returnTo);
         session.setAttribute("create_from_institution_return_url", validatedReturnUrl);
-        //The my-gui flow ends in login-gui, the myconext-gui flow in the legacy account-gui
-        session.setAttribute("create_from_institution_gui", GuiRedirectResolver.APP_MY_GUI.equals(app) ? "login" : "account");
         String validatedLoginHint = validateLoginHint(loginHint);
         LOG.info(String.format("Create-from-institution start state=%s, raw return_to=%s, validated return_to=%s, raw login_hint=%s, validated login_hint=%s",
                 state, returnTo, validatedReturnUrl, loginHint, validatedLoginHint));
-        UriComponents uriComponents = doStartLinkAccountFlow(state, guiRedirectResolver.select(spCreateFromInstitutionRedirectUri, myGuiSpCreateFromInstitutionRedirectUri), forceAuth, myConextSpEntityId, validatedLoginHint);
+        UriComponents uriComponents = doStartLinkAccountFlow(state, myGuiSpCreateFromInstitutionRedirectUri, forceAuth, myConextSpEntityId, validatedLoginHint);
         return ResponseEntity.ok(Collections.singletonMap("url", uriComponents.toUriString()));
     }
 
@@ -283,15 +263,15 @@ public class AccountLinkerController implements UserAuthentication {
                 URLDecoder.decode(state, StandardCharsets.UTF_8).getBytes(StandardCharsets.UTF_8))) {
             throw new ForbiddenException("No session enabled");
         }
-        Map<String, Object> userInfo = requestUserInfo(code, guiRedirectResolver.select(spCreateFromInstitutionRedirectUri, myGuiSpCreateFromInstitutionRedirectUri));
+        Map<String, Object> userInfo = requestUserInfo(code, myGuiSpCreateFromInstitutionRedirectUri);
         String eppn = (String) userInfo.get("eduperson_principal_name");
         String subjectId = (String) userInfo.get("subject_id");
         if (!StringUtils.hasText(eppn) && !StringUtils.hasText(subjectId)) {
-            String uri = guiRedirectResolver.myconextRedirectUrl() + "/create-from-institution/attribute-missing?fromInstitution=true";
+            String uri = myGuiRedirectUrl + "/create-from-institution/attribute-missing?fromInstitution=true";
             return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(uri)).build();
         }
         //Check if the eppn is taken before proceeding
-        String eppnAlreadyLinkedRequiredUri = guiRedirectResolver.myconextRedirectUrl() + "/create-from-institution/eppn-already-linked?fromInstitution=true";
+        String eppnAlreadyLinkedRequiredUri = myGuiRedirectUrl + "/create-from-institution/eppn-already-linked?fromInstitution=true";
         Optional<ResponseEntity<Object>> eppnAlreadyLinkedOptional = checkEppnAlreadyLinked(eppnAlreadyLinkedRequiredUri, eppn, subjectId);
         if (eppnAlreadyLinkedOptional.isPresent()) {
             LOG.debug("EPPN already linked in create-institution-flow for " + eppn);
@@ -299,12 +279,11 @@ public class AccountLinkerController implements UserAuthentication {
         }
         RequestInstitutionEduID requestInstitutionEduID = new RequestInstitutionEduID(hash(), userInfo);
         requestInstitutionEduID.setReturnUrl((String) session.getAttribute("create_from_institution_return_url"));
-        requestInstitutionEduID.setGui((String) session.getAttribute("create_from_institution_gui"));
         LOG.info(String.format("Create-from-institution oidc redirect state=%s, stored return_to=%s",
                 storedState, requestInstitutionEduID.getReturnUrl()));
         requestInstitutionEduIDRepository.save(requestInstitutionEduID);
         //Now the user needs to enter email and validate this email to finish up the registration
-        String returnUri = guiRedirectResolver.myconextRedirectUrl() + "/create-from-institution/link/" + requestInstitutionEduID.getHash();
+        String returnUri = myGuiRedirectUrl + "/create-from-institution/link/" + requestInstitutionEduID.getHash();
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(returnUri)).build();
     }
 
@@ -426,7 +405,7 @@ public class AccountLinkerController implements UserAuthentication {
                 email, user.isNewUser(), user.getId(), user.getCreateFromInstitutionReturnUrl()));
         ResponseEntity<Object> responseEntity = saveOrUpdateLinkedAccountToUser(
                 user,
-                accountRedirectResolver.resolveMarker(requestInstitutionEduID.getGui()) + "/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(),
+                loginGuiRedirectUrl + "/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(),
                 false,
                 false,
                 false,
@@ -481,7 +460,7 @@ public class AccountLinkerController implements UserAuthentication {
             redirectUri = this.mobileFlowRedirectUri;
         } else {
             state = newLinkState(user);
-            redirectUri = guiRedirectResolver.select(spFlowRedirectUri, myGuiSpFlowRedirectUri);
+            redirectUri = myGuiSpFlowRedirectUri;
         }
         UriComponents uriComponents = doStartLinkAccountFlow(state, redirectUri, true, myConextSpEntityId, null);
         return ResponseEntity.ok(new AuthorizationURL(uriComponents.toUriString()));
@@ -525,7 +504,7 @@ public class AccountLinkerController implements UserAuthentication {
             redirectUri = this.mobileVerifyRedirectUri;
         } else {
             stateIdentifier = newLinkState(user);
-            redirectUri = guiRedirectResolver.select(spVerifyRedirectUri, myGuiSpVerifyRedirectUri);
+            redirectUri = myGuiSpVerifyRedirectUri;
         }
         VerifyIssuer verifyIssuer = idpScoping.equals(IdpScoping.idin) ? this.issuers.stream()
                 .filter(issuer -> issuer.getId().equals(bankId)).findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown verify issuer: " + bankId)) :
@@ -570,7 +549,7 @@ public class AccountLinkerController implements UserAuthentication {
         VerifyState verifyState = attributeMapper.serializeFromBase64(state);
         Optional<LinkAccountRequest> optionalLinkAccountRequest = this.linkAccountRequestRepository.findByHash(verifyState.getStateIdentifier());
         if (!optionalLinkAccountRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(this.accountRedirectUrl + "/client/mobile/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(this.loginGuiRedirectUrl + "/client/mobile/expired")).build();
         }
         LinkAccountRequest linkAccountRequest = optionalLinkAccountRequest.get();
         String userId = linkAccountRequest.getUserId();
@@ -588,7 +567,7 @@ public class AccountLinkerController implements UserAuthentication {
                                                       User user) {
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state)) {
 
-            String clientRedirectUrl = isMobileFlow ? accountRedirectUrl + "/client/mobile/external-account-linked-error" : guiRedirectResolver.myconextRedirectUrl();
+            String clientRedirectUrl = isMobileFlow ? loginGuiRedirectUrl + "/client/mobile/external-account-linked-error" : myGuiRedirectUrl;
             URI location = URI.create(String.format("%s/external-account-linked-error?error=%s&error_description=%s",
                             clientRedirectUrl,
                             StringUtils.hasText(error) ? URLEncoder.encode(error, Charset.defaultCharset()) : "",
@@ -615,7 +594,7 @@ public class AccountLinkerController implements UserAuthentication {
         map.add("client_secret", verifySecret);
         map.add("code", code);
         map.add("grant_type", "authorization_code");
-        map.add("redirect_uri", guiRedirectResolver.select(spVerifyRedirectUri, myGuiSpVerifyRedirectUri));
+        map.add("redirect_uri", myGuiSpVerifyRedirectUri);
         map.add("scope", "openid");
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
@@ -642,8 +621,8 @@ public class AccountLinkerController implements UserAuthentication {
                     verifyState.getIdpScoping()));
             String encodedOtherMail = URLEncoder.encode(optionalUsers.stream().findFirst().get().getEmail(), Charset.defaultCharset());
             String clientRedirectUrl = isMobileFlow ?
-                    accountRedirectUrl + String.format("/client/mobile/verify-already-used?email=%s", encodedOtherMail) :
-                    guiRedirectResolver.myconextRedirectUrl() + String.format("/subject-already-linked?idp_scoping=%s&email=%s",
+                    loginGuiRedirectUrl + String.format("/client/mobile/verify-already-used?email=%s", encodedOtherMail) :
+                    myGuiRedirectUrl + String.format("/subject-already-linked?idp_scoping=%s&email=%s",
                             verifyState.getIdpScoping().name(), encodedOtherMail);
             return ResponseEntity.status(HttpStatus.FOUND)
                     .location(URI.create(clientRedirectUrl))
@@ -660,8 +639,8 @@ public class AccountLinkerController implements UserAuthentication {
 
         String queryParam = "?verify=" + externalLinkedAccount.getIdpScoping();
         String clientRedirectUrl = isMobileFlow ?
-                accountRedirectUrl + "/client/mobile/external-account-linked" + queryParam :
-                guiRedirectResolver.myconextRedirectUrl() + "/personal" + queryParam;
+                loginGuiRedirectUrl + "/client/mobile/external-account-linked" + queryParam :
+                myGuiRedirectUrl + "/personal" + queryParam;
         URI location = URI.create(clientRedirectUrl);
         return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
     }
@@ -674,7 +653,7 @@ public class AccountLinkerController implements UserAuthentication {
                                                                             @RequestParam(value = "bankId", required = false) String bankId) {
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findByIdAndNotExpiredAndUserAuthenticated(id);
         if (!optionalSamlAuthenticationRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(accountRedirectResolver.resolve(httpRequest) + "/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(loginGuiRedirectUrl + "/expired")).build();
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
 
@@ -686,7 +665,7 @@ public class AccountLinkerController implements UserAuthentication {
         VerifyIssuer verifyIssuer = idpScoping.equals(IdpScoping.idin) ? this.issuers.stream()
                 .filter(issuer -> issuer.getId().equals(bankId)).findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown verify issuer: " + bankId)) :
                 new VerifyIssuer(IdpScoping.eherkenning.name(), IdpScoping.eherkenning.name(), null);
-        String stateIdentifier = String.format("id=%s&state=%s&gui=%s", id, newLinkState(user), accountRedirectResolver.marker(httpRequest));
+        String stateIdentifier = String.format("id=%s&state=%s", id, newLinkState(user));
         VerifyState verifyState = new VerifyState(stateIdentifier, idpScoping, verifyIssuer);
         String state = attributeMapper.serializeToBase64(verifyState);
 
@@ -715,7 +694,7 @@ public class AccountLinkerController implements UserAuthentication {
 
         if (!StringUtils.hasText(code) || !StringUtils.hasText(state)) {
             URI location = URI.create(String.format("%s/external-account-linked-error?error=%s&error_description=%s",
-                            accountRedirectResolver.resolveMarker(guiMarkerFromVerifyState(state)),
+                            loginGuiRedirectUrl,
                             StringUtils.hasText(error) ? URLEncoder.encode(error, Charset.defaultCharset()) : "",
                             StringUtils.hasText(errorDescription) ? URLEncoder.encode(errorDescription, Charset.defaultCharset()) : "Unexpected+error+occurred"
                     )
@@ -730,11 +709,10 @@ public class AccountLinkerController implements UserAuthentication {
         MultiValueMap<String, String> params = UriComponentsBuilder.fromUriString(httpUrl).build().getQueryParams();
         String id = params.getFirst("id");
         String linkState = params.getFirst("state");
-        String guiMarker = params.getFirst("gui");
 
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findByIdAndNotExpiredAndUserAuthenticated(id);
         if (!optionalSamlAuthenticationRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(accountRedirectResolver.resolveMarker(guiMarker) + "/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(loginGuiRedirectUrl + "/expired")).build();
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
 
@@ -751,7 +729,7 @@ public class AccountLinkerController implements UserAuthentication {
         map.add("client_secret", verifySecret);
         map.add("code", code);
         map.add("grant_type", "authorization_code");
-        map.add("redirect_uri", guiRedirectResolver.select(spVerifyRedirectUri, myGuiSpVerifyRedirectUri));
+        map.add("redirect_uri", myGuiSpVerifyRedirectUri);
         map.add("scope", "openid");
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
@@ -773,10 +751,10 @@ public class AccountLinkerController implements UserAuthentication {
             //Not allowed to link an external linked account whose identity is already linked to another user
             LOG.warn(String.format("Subject %s already linked to user %s", externalLinkedAccount.getSubjectId(), user.getEmail()));
             String encodedEmail = URLEncoder.encode(optionalUsers.get(0).getEmail(), Charset.defaultCharset());
-            String subjectAlreadyLinkedRequiredUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/subject-already-linked/" +
+            String subjectAlreadyLinkedRequiredUri = loginGuiRedirectUrl + "/subject-already-linked/" +
                     samlAuthenticationRequest.getId() +
                     "?h=" + samlAuthenticationRequest.getHash() +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), Charset.defaultCharset()) +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, Charset.defaultCharset()) +
                     "&email=" + encodedEmail;
             return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(subjectAlreadyLinkedRequiredUri)).build();
         }
@@ -790,7 +768,7 @@ public class AccountLinkerController implements UserAuthentication {
 
         activityRecorder.record(user, IDENTITY_VERIFIED, ActivityContext.of(ActivityContext.INSTITUTION, externalLinkedAccount.getIdpScoping().name()));
 
-        String location = accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl) + "?h=" + samlAuthenticationRequest.getHash();
+        String location = this.magicLinkUrl + "?h=" + samlAuthenticationRequest.getHash();
 
         samlAuthenticationRequest.setSteppedUp(StepUpStatus.IN_STEP_UP);
         authenticationRequestRepository.save(samlAuthenticationRequest);
@@ -878,9 +856,9 @@ public class AccountLinkerController implements UserAuthentication {
 
         consumeLinkState(URLDecoder.decode(state, StandardCharsets.UTF_8), user.getId());
 
-        return doRedirect(code, user, guiRedirectResolver.select(spFlowRedirectUri, myGuiSpFlowRedirectUri), guiRedirectResolver.myconextRedirectUrl() + "/personal",
+        return doRedirect(code, user, myGuiSpFlowRedirectUri, myGuiRedirectUrl + "/personal",
                 false, false, true, null, null,
-                guiRedirectResolver.myconextRedirectUrl() + "/eppn-already-linked", guiRedirectResolver.myconextRedirectUrl() + "/attribute-missing",
+                myGuiRedirectUrl + "/eppn-already-linked", myGuiRedirectUrl + "/attribute-missing",
                 Collections.emptyList(), null);
     }
 
@@ -891,7 +869,7 @@ public class AccountLinkerController implements UserAuthentication {
         String decodedState = URLDecoder.decode(state, StandardCharsets.UTF_8);
         Optional<LinkAccountRequest> optionalLinkAccountRequest = this.linkAccountRequestRepository.findByHash(decodedState);
         if (!optionalLinkAccountRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(this.accountRedirectUrl + "/client/mobile/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(this.loginGuiRedirectUrl + "/client/mobile/expired")).build();
         }
 
         LinkAccountRequest linkAccountRequest = optionalLinkAccountRequest.get();
@@ -902,9 +880,9 @@ public class AccountLinkerController implements UserAuthentication {
 
         this.linkAccountRequestRepository.delete(linkAccountRequest);
 
-        return doRedirect(code, user, this.mobileFlowRedirectUri, this.accountRedirectUrl + "/client/mobile/account-linked",
+        return doRedirect(code, user, this.mobileFlowRedirectUri, this.loginGuiRedirectUrl + "/client/mobile/account-linked",
                 false, false, true, null, null,
-                this.accountRedirectUrl + "/client/mobile/eppn-already-linked", this.accountRedirectUrl + "/client/mobile/attribute-missing",
+                this.loginGuiRedirectUrl + "/client/mobile/eppn-already-linked", this.loginGuiRedirectUrl + "/client/mobile/attribute-missing",
                 Collections.emptyList(), null);
     }
 
@@ -918,7 +896,7 @@ public class AccountLinkerController implements UserAuthentication {
 
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findByIdAndNotExpiredAndUserAuthenticated(id);
         if (!optionalSamlAuthenticationRequest.isPresent()) {
-            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(accountRedirectResolver.resolveMarker(params.getFirst("gui")) + "/expired")).build();
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(loginGuiRedirectUrl + "/expired")).build();
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
         String userId = samlAuthenticationRequest.getUserId();
@@ -931,36 +909,36 @@ public class AccountLinkerController implements UserAuthentication {
         boolean validateNames = samlAuthenticationRequest.getAuthenticationContextClassReferences().contains(ACR.VALIDATE_NAMES);
         boolean studentAffiliationRequired = samlAuthenticationRequest.getAuthenticationContextClassReferences().contains(ACR.AFFILIATION_STUDENT);
 
-        String location = accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl) + "?h=" + samlAuthenticationRequest.getHash();
+        String location = this.magicLinkUrl + "?h=" + samlAuthenticationRequest.getHash();
 
         String charSet = Charset.defaultCharset().name();
 
-        String idpStudentAffiliationRequiredUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/affiliation-missing/" +
+        String idpStudentAffiliationRequiredUri = loginGuiRedirectUrl + "/affiliation-missing/" +
                 samlAuthenticationRequest.getId() +
                 "?h=" + samlAuthenticationRequest.getHash() +
-                "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), charSet);
+                "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
 
-        String idpValidNamesRequiredUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/valid-name-missing/" +
+        String idpValidNamesRequiredUri = loginGuiRedirectUrl + "/valid-name-missing/" +
                 samlAuthenticationRequest.getId() +
                 "?h=" + samlAuthenticationRequest.getHash() +
-                "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), charSet);
+                "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
 
         boolean iapHighRequired = ACR.containsAcr(samlAuthenticationRequest.getAuthenticationContextClassReferences(), ACR.IAP_HIGH);
-        String idpIapAssuranceRequiredUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/iap-assurance-missing/" +
+        String idpIapAssuranceRequiredUri = loginGuiRedirectUrl + "/iap-assurance-missing/" +
                 samlAuthenticationRequest.getId() +
                 "?h=" + samlAuthenticationRequest.getHash() +
-                "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), charSet) +
+                "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet) +
                 "&level=" + (iapHighRequired ? "high" : "medium");
 
-        String eppnAlreadyLinkedRequiredUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/eppn-already-linked/" +
+        String eppnAlreadyLinkedRequiredUri = loginGuiRedirectUrl + "/eppn-already-linked/" +
                 samlAuthenticationRequest.getId() +
                 "?h=" + samlAuthenticationRequest.getHash() +
-                "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), charSet);
+                "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
 
-        String attributeMissingUri = accountRedirectResolver.resolve(samlAuthenticationRequest) + "/attribute-missing/" +
+        String attributeMissingUri = loginGuiRedirectUrl + "/attribute-missing/" +
                 samlAuthenticationRequest.getId() +
                 "?h=" + samlAuthenticationRequest.getHash() +
-                "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(samlAuthenticationRequest, this.magicLinkUrl), charSet);
+                "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
 
         ResponseEntity redirect = doRedirect(code, user, this.idpFlowRedirectUri, location, validateNames, studentAffiliationRequired, false,
                 idpStudentAffiliationRequiredUri, idpValidNamesRequiredUri, eppnAlreadyLinkedRequiredUri, attributeMissingUri,
@@ -1205,17 +1183,5 @@ public class AccountLinkerController implements UserAuthentication {
     @Override
     public UserRepository getUserRepository() {
         return userRepository;
-    }
-
-    private String guiMarkerFromVerifyState(String state) {
-        if (!StringUtils.hasText(state)) {
-            return null;
-        }
-        try {
-            VerifyState verifyState = attributeMapper.serializeFromBase64(state);
-            return UriComponentsBuilder.fromUriString("http://localhost?" + verifyState.getStateIdentifier()).build().getQueryParams().getFirst("gui");
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 }

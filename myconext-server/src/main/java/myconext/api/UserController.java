@@ -25,8 +25,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.Getter;
 import lombok.SneakyThrows;
-import myconext.security.AccountRedirectResolver;
-import myconext.security.GuiRedirectResolver;
 import myconext.activity.ActivityContext;
 import myconext.activity.ActivityRecorder;
 import myconext.captcha.CaptchaVerifier;
@@ -39,7 +37,6 @@ import myconext.model.*;
 import myconext.oidcng.OpenIDConnect;
 import myconext.repository.*;
 import myconext.security.*;
-import myconext.util.SubdomainRewriter;
 import myconext.validation.PasswordStrength;
 import myconext.webauthn.UserCredentialRepository;
 import org.apache.commons.logging.Log;
@@ -96,11 +93,10 @@ public class UserController implements UserAuthentication {
     private final Manage manage;
     private final OpenIDConnect openIDConnect;
     private final String magicLinkUrl;
-    private final AccountRedirectResolver accountRedirectResolver;
     private final String schacHomeOrganization;
-    private final String accountRedirectUrl;
+    private final String loginGuiRedirectUrl;
+    private final String myGuiRedirectUrl;
     private final RelyingParty relyingParty;
-    private final RelyingParty relyingPartyNew;
     private final UserCredentialRepository userCredentialRepository;
     private final ChallengeRepository challengeRepository;
     private final PasswordResetHashRepository passwordResetHashRepository;
@@ -110,7 +106,6 @@ public class UserController implements UserAuthentication {
     private final EmailGuessingPrevention emailGuessingPreventor;
     private final EmailDomainGuard emailDomainGuard;
     private final DisposableEmailProviders disposableEmailProviders;
-    private final GuiRedirectResolver guiRedirectResolver;
     private final ObjectMapper objectMapper;
     private final RegistrationRepository registrationRepository;
     private final boolean featureDefaultRememberMe;
@@ -143,7 +138,8 @@ public class UserController implements UserAuthentication {
                           @Value("${email.magic-link-url}") String magicLinkUrl,
                           @Value("${schac_home_organizations}") String schacHomeOrganizations,
                           @Value("${email_guessing_sleep_millis}") int emailGuessingSleepMillis,
-                          @Value("${account_redirect_url}") String accountRedirectUrl,
+                          @Value("${login_gui_redirect_url}") String loginGuiRedirectUrl,
+                          @Value("${my_gui_redirect_url}") String myGuiRedirectUrl,
                           @Value("${account_origin}") String accountOrigin,
                           @Value("${account_id}") String accountId,
                           @Value("${feature.default_remember_me}") boolean featureDefaultRememberMe,
@@ -153,8 +149,6 @@ public class UserController implements UserAuthentication {
                           @Value("${verify.issuers_path}") Resource issuersResource,
                           ServicesConfiguration servicesConfiguration,
                           ActivityRecorder activityRecorder,
-                          GuiRedirectResolver guiRedirectResolver,
-                          AccountRedirectResolver accountRedirectResolver,
                           ResendRateLimiter resendRateLimiter) throws IOException {
         this.userRepository = userRepository;
         this.userCredentialRepository = userCredentialRepository;
@@ -171,15 +165,11 @@ public class UserController implements UserAuthentication {
         this.objectMapper = objectMapper;
         this.captchaVerifier = captchaVerifier;
         this.magicLinkUrl = magicLinkUrl;
-        this.accountRedirectResolver = accountRedirectResolver;
         this.schacHomeOrganization = Stream.of(schacHomeOrganizations.split(",")).map(String::trim).toList().getFirst();
-        this.accountRedirectUrl = accountRedirectUrl;
-        this.guiRedirectResolver = guiRedirectResolver;
+        this.loginGuiRedirectUrl = loginGuiRedirectUrl;
+        this.myGuiRedirectUrl = myGuiRedirectUrl;
         this.servicesConfiguration = servicesConfiguration;
         this.relyingParty = relyingParty(accountId, accountOrigin);
-        this.relyingPartyNew = relyingParty(
-                SubdomainRewriter.appendNewToHost(accountId),
-                SubdomainRewriter.appendNewToSubdomain(accountOrigin));
         this.emailGuessingPreventor = new EmailGuessingPrevention(emailGuessingSleepMillis);
         this.featureDefaultRememberMe = featureDefaultRememberMe;
         this.sendJsExceptions = sendJsExceptions;
@@ -424,12 +414,12 @@ public class UserController implements UserAuthentication {
                         (int) (Math.log(delay / 1000) / Math.log(2))));
                 String url;
                 if (samlAuthenticationRequest != null) {
-                    url = accountRedirectResolver.rebase(this.magicLinkUrl) + "?h=" + hash;
+                    url = this.magicLinkUrl + "?h=" + hash;
                 } else {
                     //Mobile app, the email is now proven and the hash may be used to finalize the account
                     user.setCreateFromInstitutionKeyVerificationPending(false);
                     userRepository.save(user);
-                    url = accountRedirectResolver.rebase(this.accountRedirectUrl) + "/mobile/api/create-from-mobile-api/in-app?h=" + hash;
+                    url = this.loginGuiRedirectUrl + "/mobile/api/create-from-mobile-api/in-app?h=" + hash;
                 }
                 return ResponseEntity.status(201).body(Map.of("url", url, "email", user.getEmail()));
             }
@@ -516,7 +506,7 @@ public class UserController implements UserAuthentication {
         User user = doCreateEduIDAccount(createAccount);
 
         String inAppPath = inAppIndicator ? "/in-app" : "";
-        String linkUrl = String.format("%s/mobile/api/create-from-mobile-api%s", accountRedirectResolver.rebase(this.accountRedirectUrl), inAppPath);
+        String linkUrl = String.format("%s/mobile/api/create-from-mobile-api%s", this.loginGuiRedirectUrl, inAppPath);
         mailBox.sendAccountVerificationMobileAPI(user, user.getCreateFromInstitutionKey(), linkUrl);
 
         logWithContext(user, "create", "user", LOG, "Create user in mobile API");
@@ -1139,12 +1129,12 @@ public class UserController implements UserAuthentication {
     public ResponseEntity<Map<String, String>> testWebAuthnUrl(Authentication authentication) throws UnsupportedEncodingException {
         User user = this.userFromAuthentication(authentication);
         SamlAuthenticationRequest samlAuthenticationRequest = new SamlAuthenticationRequest(true);
-        samlAuthenticationRequest.setGuiRedirectUrl(guiRedirectResolver.myconextRedirectUrl());
+        samlAuthenticationRequest.setGuiRedirectUrl(this.myGuiRedirectUrl);
         samlAuthenticationRequest = authenticationRequestRepository.save(samlAuthenticationRequest);
         String email = URLEncoder.encode(user.getEmail(), Charset.defaultCharset().name());
 
         String loginUrl = String.format("%s/webauthnTest/%s?name=Test-webAuthn&email=%s&testWebAuthn=true",
-                accountRedirectResolver.rebase(accountRedirectUrl), samlAuthenticationRequest.getId(), email);
+                this.loginGuiRedirectUrl, samlAuthenticationRequest.getId(), email);
         return ResponseEntity.status(200).body(Collections.singletonMap("url", loginUrl));
     }
 
@@ -1201,7 +1191,7 @@ public class UserController implements UserAuthentication {
 
         String webAuthnIdentifier = hash();
         user.setWebAuthnIdentifier(webAuthnIdentifier);
-        user.setGuiRedirectUrl(guiRedirectResolver.myconextRedirectUrl());
+        user.setGuiRedirectUrl(this.myGuiRedirectUrl);
         userRepository.save(user);
 
         return ResponseEntity.status(200).body(Collections.singletonMap("token", webAuthnIdentifier));
@@ -1216,15 +1206,14 @@ public class UserController implements UserAuthentication {
         String token = hash();
         user.setLoginPreferenceKey(token);
         user.setLoginPreference(loginPreference);
-        user.setGuiRedirectUrl(guiRedirectResolver.myconextRedirectUrl());
+        user.setGuiRedirectUrl(this.myGuiRedirectUrl);
         userRepository.save(user);
         return ResponseEntity.ok(Collections.singletonMap("token", token));
     }
 
     @PostMapping("idp/security/webauthn/registration")
     @Hidden
-    public ResponseEntity idpWebAuthnRegistration(@RequestBody Map<String, String> body,
-                                                  @RequestParam(value = "new", required = false, defaultValue = "false") boolean newUser) throws Base64UrlException {
+    public ResponseEntity idpWebAuthnRegistration(@RequestBody Map<String, String> body) throws Base64UrlException {
         String token = body.get("token");
         Optional<User> optionalUser = userRepository.findUserByWebAuthnIdentifier(token);
         if (!optionalUser.isPresent()) {
@@ -1236,8 +1225,7 @@ public class UserController implements UserAuthentication {
             user.setUserHandle(hash());
             userRepository.save(user);
         }
-        RelyingParty selectedRelyingParty = newUser ? this.relyingPartyNew : this.relyingParty;
-        PublicKeyCredentialCreationOptions request = publicKeyCredentialCreationOptions(selectedRelyingParty, user);
+        PublicKeyCredentialCreationOptions request = publicKeyCredentialCreationOptions(this.relyingParty, user);
         String challenge = request.getChallenge().getBase64Url();
         //we need to store the challenge to retrieve it later on the way back
         challengeRepository.save(new Challenge(token, challenge));
@@ -1250,21 +1238,20 @@ public class UserController implements UserAuthentication {
     @PutMapping("idp/security/webauthn/registration")
     @Hidden
     public ResponseEntity idpWebAuthn(HttpServletResponse response,
-                                      @RequestBody Map<String, Object> body,
-                                      @RequestParam(value = "new", required = false, defaultValue = "false") boolean newUser) {
+                                      @RequestBody Map<String, Object> body) {
         try {
-            return doIdpWebAuthn(response, body, newUser);
+            return doIdpWebAuthn(response, body);
         } catch (Exception e) {
             //We always want to redirect back to the SP
             String redirectUrl = userRepository.findUserByWebAuthnIdentifier((String) body.get("token"))
                     .map(User::getGuiRedirectUrl)
                     .filter(StringUtils::hasText)
-                    .orElseGet(guiRedirectResolver::myconextRedirectUrl);
+                    .orElse(this.myGuiRedirectUrl);
             return ResponseEntity.status(201).body(Collections.singletonMap("location", redirectUrl + "/security"));
         }
     }
 
-    private ResponseEntity doIdpWebAuthn(HttpServletResponse response, Map<String, Object> body, boolean newUser) throws IOException, Base64UrlException, RegistrationFailedException, NoSuchFieldException, IllegalAccessException {
+    private ResponseEntity doIdpWebAuthn(HttpServletResponse response, Map<String, Object> body) throws IOException, Base64UrlException, RegistrationFailedException, NoSuchFieldException, IllegalAccessException {
         String token = (String) body.get("token");
         String name = (String) body.get("name");
 
@@ -1279,18 +1266,17 @@ public class UserController implements UserAuthentication {
         User user = optionalUser.get();
         //remove the webAuthnIdentifier
         user.setWebAuthnIdentifier(null);
-        String redirectUrl = StringUtils.hasText(user.getGuiRedirectUrl()) ? user.getGuiRedirectUrl() : guiRedirectResolver.myconextRedirectUrl();
+        String redirectUrl = StringUtils.hasText(user.getGuiRedirectUrl()) ? user.getGuiRedirectUrl() : this.myGuiRedirectUrl;
         user.setGuiRedirectUrl(null);
 
-        RelyingParty selectedRelyingParty = newUser ? this.relyingPartyNew : this.relyingParty;
-        PublicKeyCredentialCreationOptions request = this.publicKeyCredentialCreationOptions(selectedRelyingParty, user);
+        PublicKeyCredentialCreationOptions request = this.publicKeyCredentialCreationOptions(this.relyingParty, user);
         //Needed to succeed the validation
         Challenge challenge = challengeRepository.findByToken(token)
                 .orElseThrow(() -> new ForbiddenException("Invalid token: " + token));
         this.restoreChallenge(request, ByteArray.fromBase64Url(challenge.getChallenge()));
         challengeRepository.delete(challenge);
 
-        RegistrationResult result = selectedRelyingParty.finishRegistration(FinishRegistrationOptions.builder()
+        RegistrationResult result = this.relyingParty.finishRegistration(FinishRegistrationOptions.builder()
                 .request(request)
                 .response(pkc)
                 .build());
@@ -1314,8 +1300,7 @@ public class UserController implements UserAuthentication {
 
     @PostMapping("idp/security/webauthn/authentication")
     @Hidden
-    public ResponseEntity idpWebAuthnStartAuthentication(@RequestBody Map<String, String> body,
-                                                         @RequestParam(value = "new", required = false, defaultValue = "false") boolean newUser) {
+    public ResponseEntity idpWebAuthnStartAuthentication(@RequestBody Map<String, String> body) {
         String email = body.get("email");
 
         Optional<User> optionalUser = userRepository.findUserByEmailAndRateLimitedFalse(emailGuessingPreventor.sanitizeEmail(email));
@@ -1325,8 +1310,7 @@ public class UserController implements UserAuthentication {
         User user = optionalUser.get();
         verifyEmails(email, false);
 
-        RelyingParty selectedRelyingParty = newUser ? this.relyingPartyNew : this.relyingParty;
-        AssertionRequest request = selectedRelyingParty.startAssertion(StartAssertionOptions.builder()
+        AssertionRequest request = this.relyingParty.startAssertion(StartAssertionOptions.builder()
                 .username(Optional.of(user.getEmail()))
                 .build());
 
@@ -1343,8 +1327,7 @@ public class UserController implements UserAuthentication {
     @PutMapping("idp/security/webauthn/authentication")
     @Hidden
     public ResponseEntity idpWebAuthnTryAuthentication(HttpServletRequest request,
-                                                       @RequestBody Map<String, Object> body,
-                                                       @RequestParam(value = "new", required = false, defaultValue = "false") boolean newUser) throws Base64UrlException, IOException, AssertionFailedException, NoSuchFieldException, IllegalAccessException {
+                                                       @RequestBody Map<String, Object> body) throws Base64UrlException, IOException, AssertionFailedException, NoSuchFieldException, IllegalAccessException {
         String authenticationRequestId = (String) body.get("authenticationRequestId");
         SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository.findByIdAndNotExpired(authenticationRequestId)
                 .orElseThrow(() -> new ExpiredAuthenticationException("Expired SamlAuthenticationRequest"));
@@ -1354,19 +1337,18 @@ public class UserController implements UserAuthentication {
 
         Challenge challenge = challengeRepository.findByToken(authenticationRequestId)
                 .orElseThrow(() -> new ForbiddenException("Challenge not found"));
-        RelyingParty selectedRelyingParty = newUser ? this.relyingPartyNew : this.relyingParty;
-        AssertionRequest assertionRequest = selectedRelyingParty.startAssertion(StartAssertionOptions.builder()
+        AssertionRequest assertionRequest = this.relyingParty.startAssertion(StartAssertionOptions.builder()
                 .username(Optional.of(challenge.getEmail()))
                 .build());
         this.restoreChallenge(assertionRequest.getPublicKeyCredentialRequestOptions(), ByteArray.fromBase64Url(challenge.getChallenge()));
 
-        AssertionResult result = selectedRelyingParty.finishAssertion(FinishAssertionOptions.builder()
+        AssertionResult result = this.relyingParty.finishAssertion(FinishAssertionOptions.builder()
                 .request(assertionRequest)
                 .response(pkc)
                 .build());
 
         String spRedirectUrl = StringUtils.hasText(samlAuthenticationRequest.getGuiRedirectUrl()) ?
-                samlAuthenticationRequest.getGuiRedirectUrl() : guiRedirectResolver.myconextRedirectUrl();
+                samlAuthenticationRequest.getGuiRedirectUrl() : this.myGuiRedirectUrl;
         if (!result.isSuccess()) {
             if (samlAuthenticationRequest.isTestInstance()) {
                 //back to SP
@@ -1584,7 +1566,7 @@ public class UserController implements UserAuthentication {
 
         if (passwordOrWebAuthnFlow) {
             LOG.debug(String.format("Returning login hash for passwordFlow for existing user %s", user.getUsername()));
-            String url = accountRedirectResolver.rebase(this.magicLinkUrl) + "?h=" + samlAuthenticationRequest.getHash();
+            String url = this.magicLinkUrl + "?h=" + samlAuthenticationRequest.getHash();
             return ResponseEntity.status(201).body(Map.of("url", url));
         }
         OneTimeLoginCode oneTimeLoginCode = user.getOneTimeLoginCode();

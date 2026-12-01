@@ -176,7 +176,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3001/reset-password?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3003/reset-password?h=hash"));
     }
 
     @Test
@@ -238,7 +238,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3000/client/mobile/reset-password?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3004/client/mobile/reset-password?h=hash"));
     }
 
     @Test
@@ -252,7 +252,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3001/update-email?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3003/update-email?h=hash"));
     }
 
     @Test
@@ -266,7 +266,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3000/client/mobile/update-email?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3004/client/mobile/update-email?h=hash"));
     }
 
     @Test
@@ -280,7 +280,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3001/add-password?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3003/add-password?h=hash"));
     }
 
     @Test
@@ -294,7 +294,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3000/client/mobile/add-password?h=hash"));
+        assertTrue(htmlContent.contains("http://localhost:3004/client/mobile/add-password?h=hash"));
     }
 
     @Test
@@ -308,7 +308,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3001/security"));
+        assertTrue(htmlContent.contains("http://localhost:3003/security"));
     }
 
     @Test
@@ -322,7 +322,7 @@ public class MailBoxTest extends AbstractMailBoxTest {
         parser.parse();
 
         String htmlContent = parser.getHtmlContent();
-        assertTrue(htmlContent.contains("http://localhost:3000/client/mobile/security"));
+        assertTrue(htmlContent.contains("http://localhost:3004/client/mobile/security"));
     }
 
     @Test

@@ -101,7 +101,7 @@ public class SecurityConfiguration {
                             @Value("${idp_entity_id}") String idpEntityId,
                             @Value("${sp_entity_id}") String spEntityId,
                             @Value("${account_metadata_url}") String accountMetadataUrl,
-                            AccountRedirectResolver accountRedirectResolver,
+                            @Value("${login_gui_redirect_url}") String loginGuiRedirectUrl,
                             @Value("${remember_me_max_age_seconds}") int rememberMeMaxAge,
                             @Value("${tiqr_trust_for_pn_max_age_seconds}") int tiqrCookieMaxAge,
                             @Value("${nudge_eduid_app_login_days}") int nudgeAppDays,
@@ -172,7 +172,7 @@ public class SecurityConfiguration {
                     requiresSignedAuthnRequest
             );
             this.guestIdpAuthenticationRequestFilter = new GuestIdpAuthenticationRequestFilter(
-                    accountRedirectResolver,
+                    loginGuiRedirectUrl,
                     serviceProviderResolver,
                     authenticationRequestRepository,
                     userRepository,
@@ -256,7 +256,6 @@ public class SecurityConfiguration {
     public static class InternalSecurityConfigurationAdapter {
 
         private final AppAwareAuthorizationRequestResolver authorizationRequestResolver;
-        private final GuiRedirectResolver guiRedirectResolver;
 
         public static final String ROLE_GUEST = "ROLE_GUEST";
         public static final String SERVICE_DESK = "SERVICE_DESK";
@@ -266,10 +265,8 @@ public class SecurityConfiguration {
         private static final Set<String> ALLOWED_REGISTRATION_IDS =
                 Set.of(REGISTRATION_ID_MY_CONEXT, REGISTRATION_ID_SERVICE_DESK);
 
-        public InternalSecurityConfigurationAdapter(AppAwareAuthorizationRequestResolver authorizationRequestResolver,
-                                                    GuiRedirectResolver guiRedirectResolver) {
+        public InternalSecurityConfigurationAdapter(AppAwareAuthorizationRequestResolver authorizationRequestResolver) {
             this.authorizationRequestResolver = authorizationRequestResolver;
-            this.guiRedirectResolver = guiRedirectResolver;
         }
 
         @Bean
@@ -283,7 +280,6 @@ public class SecurityConfiguration {
                 @Value("${service_desk_roles}") String[] serviceDeskRoles,
                 @Value("${service_desk_role_auto_provisioning}") boolean serviceDeskRoleAutoProvisioning,
                 @Value("${host_headers.active}") String activeHost,
-                @Value("${host_headers.mijn_ediuid}") String mijnEduIDHost,
                 @Value("${host_headers.my_gui}") String myGuiHost,
                 @Value("${host_headers.service_desk}") String serviceDeskHost) throws Exception {
             http
@@ -320,7 +316,7 @@ public class SecurityConfiguration {
                             )
                             .userInfoEndpoint(userInfoEndpointConfigurer -> userInfoEndpointConfigurer.oidcUserService(
                                     new OpenConextOidcUserService(
-                                            environment, manage, userRepository, externalUserRepository, mijnEduIDEntityId, mijnEduIDHost, myGuiHost, serviceDeskHost, activeHost, Arrays.asList(serviceDeskRoles)
+                                            environment, manage, userRepository, externalUserRepository, mijnEduIDEntityId, myGuiHost, serviceDeskHost, activeHost, Arrays.asList(serviceDeskRoles)
                                     )
                             ))
                     )
@@ -343,8 +339,6 @@ public class SecurityConfiguration {
         private AuthenticationEntryPoint appAwareAuthenticationEntryPoint() {
             return (request, response, authException) -> {
                 String registrationId = request.getParameter("registration_id");
-                // the client that started the login, for the OIDC callback and the redirects after the login
-                guiRedirectResolver.remember(request, request.getParameter("app"));
                 if (!StringUtils.hasText(registrationId) || !ALLOWED_REGISTRATION_IDS.contains(registrationId)) {
                     registrationId = REGISTRATION_ID_MY_CONEXT;
                 }

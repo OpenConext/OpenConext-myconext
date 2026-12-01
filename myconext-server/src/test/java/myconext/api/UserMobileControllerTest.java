@@ -115,7 +115,7 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
                 .get("/mobile/api/create-from-mobile-api")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3000/client/mobile/created?new=true");
+                .header("Location", "http://localhost:3004/client/mobile/created?new=true");
     }
 
     @Test
@@ -143,7 +143,7 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
                 .get("/mobile/api/create-from-mobile-api/in-app")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3000/client/mobile/created?new=true");
+                .header("Location", "http://localhost:3004/client/mobile/created?new=true");
     }
 
     @SneakyThrows
@@ -215,7 +215,7 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
                 .as(new TypeRef<>() {
                 });
         String url = (String) urlMap.get("url");
-        assertTrue(url.startsWith("http://localhost:3000/mobile/api/create-from-mobile-api/in-app?h="));
+        assertTrue(url.startsWith("http://localhost:3004/mobile/api/create-from-mobile-api/in-app?h="));
 
         user = userRepository.findOneUserByEmail(createAccount.getEmail());
         assertNull(user.getOneTimeLoginCode());
@@ -230,7 +230,7 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
                 .queryParam("h", hash)
                 .get("/mobile/api/create-from-mobile-api/in-app")
                 .header("Location");
-        assertEquals("http://localhost:3000/client/mobile/created?new=true", location);
+        assertEquals("http://localhost:3004/client/mobile/created?new=true", location);
 
         String cookieName = cookieFilter.getCookieStore().getCookies().getFirst().getName();
         assertEquals("SESSION", cookieName);

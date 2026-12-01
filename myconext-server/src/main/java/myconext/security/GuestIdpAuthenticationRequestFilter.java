@@ -97,7 +97,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private final PathPatternRequestMatcher magicSamlRequestMatcher;
     private final PathPatternRequestMatcher continueAfterLoginSamlRequestMatcher;
     private final PathPatternRequestMatcher metaDataSamlRequestMatcher;
-    private final AccountRedirectResolver accountRedirectResolver;
+    private final String loginGuiRedirectUrl;
     private final AuthenticationRequestRepository authenticationRequestRepository;
     private final IdentityProviderMetaData identityProviderMetaData;
     private final SecurityContextRepository securityContextRepository;
@@ -132,7 +132,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private final CookieValueEncoder cookieValueEncoder;
     private AccountBlockGuard accountBlockGuard;
 
-    public GuestIdpAuthenticationRequestFilter(AccountRedirectResolver accountRedirectResolver,
+    public GuestIdpAuthenticationRequestFilter(String loginGuiRedirectUrl,
                                                Manage manage,
                                                AuthenticationRequestRepository authenticationRequestRepository,
                                                UserRepository userRepository,
@@ -166,7 +166,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         this.magicSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/magic/**");
         this.continueAfterLoginSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/continue/**");
         this.metaDataSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/metadata/**");
-        this.accountRedirectResolver = accountRedirectResolver;
+        this.loginGuiRedirectUrl = loginGuiRedirectUrl;
         this.manage = manage;
         this.authenticationRequestRepository = authenticationRequestRepository;
         this.userRepository = userRepository;
@@ -268,7 +268,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         samlAuthenticationRequest.setServiceName(serviceName);
         samlAuthenticationRequest.setRequesterEntityIds(requesterIds(authnRequest));
         //Remember the GUI for callbacks from external parties, that do not arrive on the host of the GUI
-        samlAuthenticationRequest.setGuiRedirectUrl(accountRedirectResolver.resolve(request));
+        samlAuthenticationRequest.setGuiRedirectUrl(loginGuiRedirectUrl);
         samlAuthenticationRequest = authenticationRequestRepository.save(samlAuthenticationRequest);
 
         if (previousAuthenticatedUser != null && !authnRequest.isForceAuthn()) {
@@ -294,7 +294,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                         redirect = "/" + loginOptions.getFirst().toLowerCase() + "/";
                     }
                 }
-                String location = accountRedirectResolver.resolve(request) + redirect + samlAuthenticationRequest.getId()
+                String location = loginGuiRedirectUrl + redirect + samlAuthenticationRequest.getId()
                         + "?explanation=" + explanation + mfa;
                 response.sendRedirect(location);
             } else {
@@ -311,7 +311,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             String preferMagicLink = this.nudgeMagicLink(authnRequest) ? "&magicLink=true" : "";
             String separator = (accountLinkingRequired || mfaProfileRequired || StringUtils.hasText(preferMagicLink)) ? "?n=1" : "";
             String path = optionalCookie.map(c -> "/request/").orElse("/login/");
-            String location = accountRedirectResolver.resolve(request) + path + samlAuthenticationRequest.getId() +
+            String location = loginGuiRedirectUrl + path + samlAuthenticationRequest.getId() +
                     separator + stepUp + mfa + preferMagicLink;
 
             //Remove register cookie, as it has served its purpose
@@ -475,12 +475,12 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                     .collect(toMap(headerName -> headerName, request::getHeader));
             LOG.warn("Magic endpoint without 'h' parameter. Headers: " + headerMap);
 
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/expired");
+            response.sendRedirect(loginGuiRedirectUrl + "/expired");
             return;
         }
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findByHash(hash);
         if (optionalSamlAuthenticationRequest.isEmpty()) {
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/expired");
+            response.sendRedirect(loginGuiRedirectUrl + "/expired");
             return;
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
@@ -504,13 +504,13 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
 
         String force = request.getParameter("force");
         if (accountLinkingRequired && StepUpStatus.NONE.equals(samlAuthenticationRequest.getSteppedUp()) && !StringUtils.hasText(force)) {
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/stepup/" + samlAuthenticationRequest.getId()
+            response.sendRedirect(loginGuiRedirectUrl + "/stepup/" + samlAuthenticationRequest.getId()
                     + "?explanation=" + explanation);
             return;
         }
         if (samlAuthenticationRequest.isMfaProfileRequired() && !samlAuthenticationRequest.isTiqrFlow() && !StringUtils.hasText(force)) {
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/app-required?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(request, this.magicLinkUrl), charSet));
+            response.sendRedirect(loginGuiRedirectUrl + "/app-required?h=" + hash +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
             return;
         }
 
@@ -519,11 +519,11 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             samlAuthenticationRequest.setLoginStatus(LoginStatus.LOGGED_IN_DIFFERENT_DEVICE);
             samlAuthenticationRequest.setVerificationCode(VerificationCodeGenerator.generate());
             if (incrementVerificationCodeRetry(samlAuthenticationRequest)) {
-                response.sendRedirect(accountRedirectResolver.resolve(request) + "/max-attempts");
+                response.sendRedirect(loginGuiRedirectUrl + "/max-attempts");
                 return;
             }
             mailBox.sendVerificationCode(user, samlAuthenticationRequest.getVerificationCode());
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/success");
+            response.sendRedirect(loginGuiRedirectUrl + "/success");
             return;
         }
 
@@ -580,8 +580,8 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                 return true;
             }
             //we don't redirect the user to the nudge app page anymore
-            String url = accountRedirectResolver.resolve(request) + "/request-success?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(request, this.magicLinkUrl), charSet);
+            String url = loginGuiRedirectUrl + "/request-success?h=" + hash +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
             response.sendRedirect(url);
             return false;
         } else if (inStepUpFlow) {
@@ -592,8 +592,8 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             }
             boolean externalNameValidation = ACR.containsAcr(authenticationContextClassReferences, ACR.VALIDATE_NAMES_EXTERNAL);
             String path = externalNameValidation ? "confirm-external-stepup" : "confirm-stepup";
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/" + path + "?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(request, this.magicLinkUrl), charSet) +
+            response.sendRedirect(loginGuiRedirectUrl + "/" + path + "?h=" + hash +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet) +
                     "&explanation=" + explanation +
                     "&ref=" + user.getId());
             return false;
@@ -604,8 +604,8 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             userRepository.save(user);
 
             //Nudge user to use the app
-            String url = accountRedirectResolver.resolve(request) + "/confirm?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(request, this.magicLinkUrl), charSet) +
+            String url = loginGuiRedirectUrl + "/confirm?h=" + hash +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet) +
                     "&new=false";
             response.sendRedirect(url);
             return false;
@@ -616,8 +616,8 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                 return true;
             }
             addRememberMeQuestionAskedCookie(response);
-            String url = accountRedirectResolver.resolve(request) + "/remember?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(accountRedirectResolver.rebase(request, this.magicLinkUrl), charSet);
+            String url = loginGuiRedirectUrl + "/remember?h=" + hash +
+                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet);
             response.sendRedirect(url);
             return false;
         }
@@ -628,14 +628,14 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         String id = request.getParameter("id");
         Optional<SamlAuthenticationRequest> optionalSamlAuthenticationRequest = authenticationRequestRepository.findById(id);
         if (optionalSamlAuthenticationRequest.isEmpty()) {
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/expired");
+            response.sendRedirect(loginGuiRedirectUrl + "/expired");
             return;
         }
         SamlAuthenticationRequest samlAuthenticationRequest = optionalSamlAuthenticationRequest.get();
         String verificationCode = request.getParameter("verificationCode");
         if (!StringUtils.hasText(verificationCode) || !verificationCode.equals(samlAuthenticationRequest.getVerificationCode())) {
             if (incrementVerificationCodeRetry(samlAuthenticationRequest)) {
-                response.sendRedirect(accountRedirectResolver.resolve(request) + "/max-attempts");
+                response.sendRedirect(loginGuiRedirectUrl + "/max-attempts");
                 return;
             }
             String currentUrl = URLDecoder.decode(request.getParameter("currentUrl"), Charset.defaultCharset());
@@ -643,7 +643,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             return;
         }
         if (samlAuthenticationRequest.getLoginStatus().equals(LoginStatus.NOT_LOGGED_IN)) {
-            response.sendRedirect(accountRedirectResolver.resolve(request) + "/expired");
+            response.sendRedirect(loginGuiRedirectUrl + "/expired");
             return;
         }
         String userId = samlAuthenticationRequest.getUserId();
@@ -717,7 +717,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         //Ensure the magic link can't be used to continue the flow
         samlAuthenticationRequest.setHash(null);
         authenticationRequestRepository.save(samlAuthenticationRequest);
-        response.sendRedirect(accountRedirectResolver.resolveLoginGui() + "/blocked/" + samlAuthenticationRequest.getId());
+        response.sendRedirect(loginGuiRedirectUrl + "/blocked/" + samlAuthenticationRequest.getId());
         return true;
     }
 

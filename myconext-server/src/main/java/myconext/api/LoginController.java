@@ -11,11 +11,8 @@ import myconext.model.SamlAuthenticationRequest;
 import myconext.model.User;
 import myconext.repository.AuthenticationRequestRepository;
 import myconext.repository.UserRepository;
-import myconext.security.AccountRedirectResolver;
-import myconext.security.GuiRedirectResolver;
 import myconext.security.SecurityConfiguration.InternalSecurityConfigurationAdapter;
 import myconext.util.CreateFromInstitutionReturnUrlSupport;
-import myconext.util.SubdomainRewriter;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,21 +56,21 @@ public class LoginController {
     private final AuthenticationRequestRepository authenticationRequestRepository;
     private final SecurityContextRepository securityContextRepository;
     private final List<String> createFromInstitutionAllowedReturnDomains;
-    private final GuiRedirectResolver guiRedirectResolver;
-    private final AccountRedirectResolver accountRedirectResolver;
+    private final String myGuiRedirectUrl;
+    private final String myGuiBasePath;
     private final String servicedeskRedirectUrl;
 
     public LoginController(UserRepository userRepository,
                            AuthenticationRequestRepository authenticationRequestRepository,
                            SecurityContextRepository securityContextRepository,
-                           @Value("${myconext_base_path}") String myconextBasePath,
+                           @Value("${my_gui_base_path}") String myGuiBasePath,
                            @Value("${servicedesk_base_path}") String servicedeskBasePath,
                            @Value("${base_domain}") String baseDomain,
                            @Value("${continue_after_login_url}") String continueAfterLoginUrl,
                            @Value("${email.magic-link-url}") String magicLinkUrl,
                            @Value("${secure_cookie}") boolean secureCookie,
-                           @Value("${account_redirect_url}") String accountRedirectUrl,
-                           @Value("${myconext_redirect_url}") String myconextRedirectUrl,
+                           @Value("${login_gui_redirect_url}") String loginGuiRedirectUrl,
+                           @Value("${my_gui_redirect_url}") String myGuiRedirectUrl,
                            @Value("${servicedesk_redirect_url}") String servicedeskRedirectUrl,
                            @Value("${feature.webauthn}") boolean featureWebAuthn,
                            @Value("${feature.connections}") boolean featureConnections,
@@ -96,25 +93,24 @@ public class LoginController {
                            @Value("${supportedLanguages}") String supportedLanguages,
                            @Value("${email.support}") String supportEmail,
                            @Value("${email.from_code}") String emailFromCode,
-                           CreateFromInstitutionProperties createFromInstitutionProperties,
-                           GuiRedirectResolver guiRedirectResolver,
-                           AccountRedirectResolver accountRedirectResolver
+                           CreateFromInstitutionProperties createFromInstitutionProperties
     ) {
-        this.accountRedirectResolver = accountRedirectResolver;
-        this.config.put("myconextBasePath", myconextBasePath);
-        this.config.put("loginUrl", myconextBasePath + "/auth/login");
+        this.myGuiRedirectUrl = myGuiRedirectUrl;
+        this.myGuiBasePath = myGuiBasePath;
+        this.config.put("myconextBasePath", myGuiBasePath);
+        this.config.put("loginUrl", myGuiBasePath + "/auth/login");
         this.config.put("loginUrlServiceDesk", servicedeskBasePath + "/auth/login");
         this.config.put("continueAfterLoginUrl", continueAfterLoginUrl);
         this.config.put("baseDomain", baseDomain);
         this.config.put("supportedLanguages", supportedLanguages);
         this.config.put("magicLinkUrl", magicLinkUrl);
-        this.config.put("accountBaseUrl", accountRedirectUrl);
-        this.config.put("myconextBaseUrl", myconextRedirectUrl);
+        this.config.put("accountBaseUrl", loginGuiRedirectUrl);
+        this.config.put("myconextBaseUrl", myGuiRedirectUrl);
         this.config.put("supportEmail", supportEmail);
         this.config.put("feedbackFromEmail", emailFromCode);
         this.config.put("servicedeskBaseUrl", servicedeskRedirectUrl);
-        this.config.put("accountWebAuthUrl", String.format("%s/webauthn", accountRedirectUrl));
-        this.config.put("myconextWebAuthnRedirectUrl", String.format("%s/security", myconextRedirectUrl));
+        this.config.put("accountWebAuthUrl", String.format("%s/webauthn", loginGuiRedirectUrl));
+        this.config.put("myconextWebAuthnRedirectUrl", String.format("%s/security", myGuiRedirectUrl));
         this.config.put("featureWebAuthn", featureWebAuthn);
         this.config.put("featureWarningEducationalEmailDomain", featureWarningEducationalEmailDomain);
         this.config.put("featureAllowList", featureAllowList);
@@ -139,29 +135,13 @@ public class LoginController {
         this.authenticationRequestRepository = authenticationRequestRepository;
         this.securityContextRepository = securityContextRepository;
         this.createFromInstitutionAllowedReturnDomains = createFromInstitutionProperties.getReturnUrlAllowedDomains();
-        this.guiRedirectResolver = guiRedirectResolver;
         this.servicedeskRedirectUrl = servicedeskRedirectUrl;
     }
 
     @GetMapping("/config")
-    public Map<String, Object> config(
-            Authentication authentication,
-            HttpServletRequest request,
-            @RequestParam(value = "new", required = false, defaultValue = "false") boolean isNew) {
+    public Map<String, Object> config(Authentication authentication) {
         Map<String, Object> result = new HashMap<>(this.config);
-
         result.put("isAuthenticated", authentication != null);
-
-        if (isNew) {
-            String accountBaseUrl = (String) result.get("accountBaseUrl");
-
-            List.of("magicLinkUrl", "continueAfterLoginUrl")
-                    .forEach(key -> result.computeIfPresent(key, (k, v) -> SubdomainRewriter.moveToBase((String) v, accountBaseUrl)));
-            List.of("accountBaseUrl", "accountWebAuthUrl", "continueAfterLoginUrl", "magicLinkUrl",
-                            "myconextBaseUrl", "myconextBasePath", "loginUrl", "myconextWebAuthnRedirectUrl")
-                    .forEach(key -> result.computeIfPresent(key, (k, v) -> SubdomainRewriter.appendNewToSubdomain((String) v)));
-        }
-
         return result;
     }
 
@@ -170,17 +150,10 @@ public class LoginController {
             @RequestParam(value = "redirect_path", required = false) String redirectPath,
             @RequestParam(value = "registration_id") String registrationId,
             @RequestParam(value = "force", required = false, defaultValue = "false") Boolean force,
-            @RequestParam(value = "app", required = false) String app,
             HttpServletRequest request
     ) {
-        String baseUrl;
-        if (InternalSecurityConfigurationAdapter.REGISTRATION_ID_SERVICE_DESK.equals(registrationId)) {
-            baseUrl = servicedeskRedirectUrl;
-        } else {
-            // remember the client for the redirects of the flows that follow, e.g. linking an account
-            guiRedirectResolver.remember(request, app);
-            baseUrl = guiRedirectResolver.myconextRedirectUrl(request);
-        }
+        String baseUrl = InternalSecurityConfigurationAdapter.REGISTRATION_ID_SERVICE_DESK.equals(registrationId) ?
+                servicedeskRedirectUrl : myGuiRedirectUrl;
         String target = baseUrl;
         if (StringUtils.hasText(redirectPath)) {
             String path = URLDecoder.decode(redirectPath, StandardCharsets.UTF_8);
@@ -222,7 +195,7 @@ public class LoginController {
         response.addCookie(loginPreferenceCookie);
         response.addCookie(usernameCookie);
 
-        String redirectLocation = guiRedirectResolver.myconextRedirectUrl() + "/security";
+        String redirectLocation = myGuiRedirectUrl + "/security";
         response.sendRedirect(redirectLocation);
     }
 
@@ -235,7 +208,7 @@ public class LoginController {
         String preference = user.getLoginPreference();
         user.setLoginPreferenceKey(null);
         user.setLoginPreference(null);
-        String redirectUrl = StringUtils.hasText(user.getGuiRedirectUrl()) ? user.getGuiRedirectUrl() : guiRedirectResolver.myconextRedirectUrl();
+        String redirectUrl = StringUtils.hasText(user.getGuiRedirectUrl()) ? user.getGuiRedirectUrl() : myGuiRedirectUrl;
         user.setGuiRedirectUrl(null);
         userRepository.save(user);
 
@@ -270,7 +243,7 @@ public class LoginController {
         context.setAuthentication(authentication);
         this.securityContextRepository.saveContext(SecurityContextHolder.getContext(), request, response);
 
-        String redirectUrl = String.format("%s/personal?servicedesk=start", guiRedirectResolver.myconextRedirectUrl());
+        String redirectUrl = String.format("%s/personal?servicedesk=start", myGuiRedirectUrl);
 
         LOG.info(String.format("User %s logged in to process servicedesk request. Redirecting to %s", user.getEmail(), redirectUrl));
 
@@ -282,7 +255,7 @@ public class LoginController {
             String cookieValue = String.format("%s=true; Max-Age=%s; SameSite=None%s", REGISTER_MODUS_COOKIE_NAME, 60 * 10, secureCookie ? "; Secure" : "");
             response.setHeader("Set-Cookie", cookieValue);
         }
-        String redirectLocation = StringUtils.hasText(location) ? location : guiRedirectResolver.myconextBasePath() + "/oauth2/authorization/my_conext?lang=" + lang;
+        String redirectLocation = StringUtils.hasText(location) ? location : myGuiBasePath + "/oauth2/authorization/my_conext?lang=" + lang;
 
         LOG.info(String.format("Redirecting to %s", redirectLocation));
 
@@ -305,9 +278,8 @@ public class LoginController {
                 });
             }
         }
-        // resolve before the session, which holds the client, is invalidated
         Object url = StringUtils.hasText(app) && "servicedesk".equalsIgnoreCase(app) ?
-                this.config.get("servicedeskBaseUrl") : guiRedirectResolver.myconextRedirectUrl(request);
+                this.config.get("servicedeskBaseUrl") : myGuiRedirectUrl;
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();
         String redirectLocation = String.format("%s/landing?%s", url, param);
@@ -321,7 +293,7 @@ public class LoginController {
     public void createFromInstitutionLogin(HttpServletRequest request,
                                            HttpServletResponse response,
                                            @RequestParam(value = "key") String key) throws IOException {
-        String redirectUrl = String.format("%s/security", guiRedirectResolver.myconextRedirectUrl());
+        String redirectUrl = String.format("%s/security", myGuiRedirectUrl);
         doCreateUserFromInstitutionKey(request, response, key, redirectUrl);
     }
 
