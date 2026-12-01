@@ -271,8 +271,8 @@ public class AccountLinkerController implements UserAuthentication {
         }
         RequestInstitutionEduID requestInstitutionEduID = new RequestInstitutionEduID(hash(), userInfo);
         requestInstitutionEduID.setReturnUrl((String) session.getAttribute("create_from_institution_return_url"));
-        LOG.info(String.format("Create-from-institution oidc redirect state=%s, request hash=%s, stored return_to=%s",
-                storedState, requestInstitutionEduID.getHash(), requestInstitutionEduID.getReturnUrl()));
+        LOG.info(String.format("Create-from-institution oidc redirect state=%s, stored return_to=%s",
+                storedState, requestInstitutionEduID.getReturnUrl()));
         requestInstitutionEduIDRepository.save(requestInstitutionEduID);
         //Now the user needs to enter email and validate this email to finish up the registration
         String returnUri = this.myconextRedirectUrl + "/create-from-institution/link/" + requestInstitutionEduID.getHash();
@@ -389,9 +389,12 @@ public class AccountLinkerController implements UserAuthentication {
                     manage);
         }
         user.setCreateFromInstitutionKey(hash());
+        //The email is proven by the one-time code of this flow, so a pending mobile v2 verification is obsolete
+        user.setCreateFromInstitutionKeyVerificationPending(false);
+        user.setOneTimeLoginCode(null);
         user.setCreateFromInstitutionReturnUrl(requestInstitutionEduID.getReturnUrl());
-        LOG.info(String.format("Create-from-institution verify email=%s, newUser=%s, userId=%s, createFromInstitutionKey=%s, stored return_to=%s",
-                email, user.isNewUser(), user.getId(), user.getCreateFromInstitutionKey(), user.getCreateFromInstitutionReturnUrl()));
+        LOG.info(String.format("Create-from-institution verify email=%s, newUser=%s, userId=%s, stored return_to=%s",
+                email, user.isNewUser(), user.getId(), user.getCreateFromInstitutionReturnUrl()));
         ResponseEntity<Object> responseEntity = saveOrUpdateLinkedAccountToUser(
                 user,
                 this.accountRedirectUrl + "/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(),

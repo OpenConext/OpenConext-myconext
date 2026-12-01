@@ -32,6 +32,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 import static myconext.api.AccountLinkerController.parseAffiliations;
 import static myconext.security.GuestIdpAuthenticationRequestFilter.BROWSER_SESSION_COOKIE_NAME;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -781,6 +783,54 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
                 .getHeader("Location");
         User user = userRepository.findUserByEmailAndRateLimitedFalse("jdoe@example.com").get();
         assertEquals("http://localhost:3000/create-from-institution-login?key=" + user.getCreateFromInstitutionKey(), location);
+    }
+
+    @SneakyThrows
+    @Test
+    public void spCreateFromInstitutionFinishExistingPendingMobileUser() {
+        //Simulate an account created with /mobile/api/idp/v2/create of which the one-time code is not yet verified
+        User pendingUser = userRepository.findOneUserByEmail("jdoe@example.com");
+        pendingUser.setNewUser(true);
+        pendingUser.setCreateFromInstitutionKey("mobile-v2-hash");
+        pendingUser.setCreateFromInstitutionKeyVerificationPending(true);
+        pendingUser.startOneTimeLoginCode("123456");
+        userRepository.save(pendingUser);
+
+        Map<Object, Object> userInfo = userInfoMap("new-user@qwerty.com");
+        String hash = getHashFromCreateInstitutionFlow(userInfo);
+        CreateInstitutionEduID createInstitutionEduID = new CreateInstitutionEduID(hash, "jdoe@example.com", false);
+        given()
+                .when()
+                .contentType(ContentType.JSON)
+                .body(createInstitutionEduID)
+                .post("/myconext/api/sp/create-from-institution/email")
+                .then()
+                .statusCode(200);
+
+        RequestInstitutionEduID requestInstitutionEduID = requestInstitutionEduIDRepository.findByHash(hash).get();
+        VerifyOneTimeLoginCode verifyOneTimeLoginCode = new VerifyOneTimeLoginCode(requestInstitutionEduID.getOneTimeLoginCode().getCode(), null, requestInstitutionEduID.getHash());
+        //have to sleep some time, otherwise now() < createdAt + delay
+        Thread.sleep(1000);
+        given().redirects().follow(false)
+                .when()
+                .contentType(ContentType.JSON)
+                .body(verifyOneTimeLoginCode)
+                .put("/myconext/api/sp/create-from-institution/verify");
+
+        User user = userRepository.findOneUserByEmail("jdoe@example.com");
+        assertFalse(user.isCreateFromInstitutionKeyVerificationPending());
+        assertNull(user.getOneTimeLoginCode());
+
+        given().redirects().follow(false)
+                .when()
+                .queryParam("key", user.getCreateFromInstitutionKey())
+                .get("/create-from-institution-login")
+                .then()
+                .statusCode(302);
+
+        user = userRepository.findOneUserByEmail("jdoe@example.com");
+        assertFalse(user.isNewUser());
+        assertNull(user.getCreateFromInstitutionKey());
     }
 
     @SneakyThrows
