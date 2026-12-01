@@ -55,4 +55,24 @@ public class PasswordStrengthTest {
         assertFalse(passwordStrength.strongEnough("WindesheimA1"));
     }
 
+    @Test
+    public void testCommonPasswords() {
+        //A password on the common-password list is rejected, whatever its casing
+        assertFalse(passwordStrength.strongEnough("wachtwoord1"));
+        assertFalse(passwordStrength.strongEnough("Wachtwoord1"));
+        assertFalse(passwordStrength.strongEnough("WACHTWOORD1"));
+
+        //Dutch entries, which the global lists do not carry
+        assertFalse(passwordStrength.strongEnough("Feyenoord1!"));
+        assertFalse(passwordStrength.strongEnough("pindakaas"));
+
+        //Entries shaped by a composition policy, which this policy does not require
+        assertFalse(passwordStrength.strongEnough("Pass@123"));
+
+        //Unlike the denied words, a common password is matched exactly
+        assertTrue(passwordStrength.strongEnough("Feyenoord1!Extra2026"));
+        assertTrue(passwordStrength.strongEnough("pindakaas-met-hagelslag-42"));
+        assertTrue(passwordStrength.strongEnough("Deadpool1EnNogVeelMeer"));
+    }
+
 }

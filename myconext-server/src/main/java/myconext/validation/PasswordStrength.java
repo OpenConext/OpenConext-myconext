@@ -6,6 +6,7 @@ import lombok.SneakyThrows;
 import org.springframework.core.io.ClassPathResource;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -16,15 +17,23 @@ public class PasswordStrength {
     //OWASP ASVS V6.2.9: at least 64 characters must be permitted
     public static final int MAX_PASSWORD_LENGTH = 128;
 
+    private static final String DENIED_WORDS_RESOURCE = "deny-allow/password-denylist.json";
+    private static final String COMMON_PASSWORDS_RESOURCE = "deny-allow/common-passwords-top5000.json";
+
     private final Set<String> deniedWords;
+    private final Set<String> commonPasswords;
+
+    public PasswordStrength(ObjectMapper objectMapper) {
+        this.deniedWords = readWordList(objectMapper, DENIED_WORDS_RESOURCE);
+        this.commonPasswords = readWordList(objectMapper, COMMON_PASSWORDS_RESOURCE);
+    }
 
     @SneakyThrows
-    public PasswordStrength(ObjectMapper objectMapper) {
-        String resource = "deny-allow/password-denylist.json";
-        List<String> deniedWordList = objectMapper.readValue(new ClassPathResource(resource).getInputStream(), new TypeReference<>() {
+    private Set<String> readWordList(ObjectMapper objectMapper, String resource) {
+        List<String> words = objectMapper.readValue(new ClassPathResource(resource).getInputStream(), new TypeReference<>() {
         });
-        this.deniedWords = deniedWordList.stream()
-                .map(word -> word.toLowerCase())
+        return words.stream()
+                .map(word -> word.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toUnmodifiableSet());
     }
 
@@ -32,7 +41,9 @@ public class PasswordStrength {
         if (password == null) {
             return false;
         }
-        return characterLength(password) >= MIN_PASSWORD_LENGTH && !containsDeniedWord(password);
+        return characterLength(password) >= MIN_PASSWORD_LENGTH
+                && !containsDeniedWord(password)
+                && !isCommonPassword(password);
     }
 
     public boolean tooLong(String password) {
@@ -43,9 +54,15 @@ public class PasswordStrength {
         return password.codePointCount(0, password.length());
     }
 
+    //OWASP ASVS V6.2.11: block passwords containing a context-specific word
     private boolean containsDeniedWord(String password) {
         String normalizedPassword = password.toLowerCase();
         return deniedWords.stream().anyMatch(normalizedPassword::contains);
+    }
+
+    //OWASP ASVS V6.2.4: block the top common passwords that satisfy this policy
+    private boolean isCommonPassword(String password) {
+        return commonPasswords.contains(password.toLowerCase(Locale.ROOT));
     }
 
 }
