@@ -71,7 +71,7 @@ public class UserControllerRememberMeTest extends AbstractIntegrationTest {
         String authnContext = readFile("request_authn_context.xml");
         response = samlAuthnRequestResponseWithLoa(
                 new Cookie.Builder(GUEST_IDP_REMEMBER_ME_COOKIE_NAME, cookie).build(), null, authnContext);
-        response.then().header("Location", startsWith("http://localhost:3000/stepup/"));
+        response.then().header("Location", startsWith("http://localhost:3004/stepup/"));
     }
 
     @Test
@@ -86,7 +86,7 @@ public class UserControllerRememberMeTest extends AbstractIntegrationTest {
         String authnContext = readFile("request_authn_context_mfa.xml");
         response = samlAuthnRequestResponseWithLoa(
                 new Cookie.Builder(GUEST_IDP_REMEMBER_ME_COOKIE_NAME, cookie).build(), null, authnContext);
-        response.then().header("Location", startsWith("http://localhost:3000/usecode/"));
+        response.then().header("Location", startsWith("http://localhost:3004/usecode/"));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class UserControllerRememberMeTest extends AbstractIntegrationTest {
         String authnContext = readFile("request_authn_context_mfa.xml");
         response = samlAuthnRequestResponseWithLoa(
                 new Cookie.Builder(GUEST_IDP_REMEMBER_ME_COOKIE_NAME, cookie).build(), null, authnContext);
-        response.then().header("Location", startsWith("http://localhost:3000/useapp/"));
+        response.then().header("Location", startsWith("http://localhost:3004/useapp/"));
     }
 
 

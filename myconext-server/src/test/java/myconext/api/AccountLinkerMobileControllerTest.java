@@ -58,7 +58,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/mobile/oidc/redirect")
                 .getHeader("Location");
-        assertEquals("http://localhost:3000/client/mobile/account-linked?institution=eppn%40ex.com", location);
+        assertEquals("http://localhost:3004/client/mobile/account-linked?institution=eppn%40ex.com", location);
     }
 
     @Test
@@ -96,7 +96,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/mobile/verify/redirect")
                 .getHeader("Location");
 
-        assertEquals("http://localhost:3000/client/mobile/external-account-linked?verify=idin", location);
+        assertEquals("http://localhost:3004/client/mobile/external-account-linked?verify=idin", location);
 
         User user = userRepository.findOneUserByEmail("jdoe@example.com");
         Assertions.assertEquals(1, user.getExternalLinkedAccounts().size());
@@ -129,7 +129,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .getHeader("Location");
 
         assertEquals(0, linkAccountRequestRepository.count());
-        assertEquals(location, "http://localhost:3000/client/mobile/account-linked?institution=1234567890%40surfguest.nl");
+        assertEquals(location, "http://localhost:3004/client/mobile/account-linked?institution=1234567890%40surfguest.nl");
     }
 
     @Test
@@ -158,7 +158,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .getHeader("Location");
 
         assertEquals(0, linkAccountRequestRepository.count());
-        assertEquals(location, "http://localhost:3000/client/mobile/attribute-missing");
+        assertEquals(location, "http://localhost:3004/client/mobile/attribute-missing");
     }
 
     @Test
@@ -171,7 +171,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .get("/myconext/api/mobile/oidc/redirect")
                 .getHeader("Location");
-        assertEquals(location, "http://localhost:3000/client/mobile/expired");
+        assertEquals(location, "http://localhost:3004/client/mobile/expired");
     }
 
     @Test
@@ -219,7 +219,7 @@ public class AccountLinkerMobileControllerTest extends AbstractIntegrationTest {
                 .get("/myconext/api/mobile/verify/redirect")
                 .getHeader("Location");
 
-        String alreadyVerifiedUrl = "http://localhost:3000/client/mobile/verify-already-used?email=mdoe%40example.com";
+        String alreadyVerifiedUrl = "http://localhost:3004/client/mobile/verify-already-used?email=mdoe%40example.com";
         assertEquals(alreadyVerifiedUrl, location);
 
         User user = userRepository.findOneUserByEmail("jdoe@example.com");

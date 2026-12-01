@@ -52,20 +52,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/auth/login")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001");
-    }
-
-    @Test
-    public void loginMyGui() {
-        given().redirects().follow(false)
-                .when()
-                .queryParam("redirect_path", "/security")
-                .queryParam("registration_id", REGISTRATION_ID_MY_CONEXT)
-                .queryParam("app", "my_gui")
-                .get("/auth/login")
-                .then()
-                .statusCode(302)
-                .header("Location", "http://localhost:3003/security");
+                .header("Location", "http://localhost:3003");
     }
 
     @Test
@@ -77,7 +64,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/auth/login")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001/security");
+                .header("Location", "http://localhost:3003/security");
     }
 
     @Test
@@ -89,7 +76,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/auth/login")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001/personal?servicedesk=start");
+                .header("Location", "http://localhost:3003/personal?servicedesk=start");
     }
 
     @Test
@@ -101,7 +88,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/auth/login")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001");
+                .header("Location", "http://localhost:3003");
     }
 
     @Test
@@ -113,7 +100,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/auth/login")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001");
+                .header("Location", "http://localhost:3003");
     }
 
     @Test
@@ -135,7 +122,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/doLogout")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001/landing?logout=true");
+                .header("Location", "http://localhost:3003/landing?logout=true");
     }
 
     @Test
@@ -148,7 +135,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .get("/doLogout")
                 .then()
                 .statusCode(302)
-                .header("Location", "http://localhost:3001/landing?delete=true")
+                .header("Location", "http://localhost:3003/landing?delete=true")
                 .cookie("TEST", equalTo(""));
     }
 
@@ -179,7 +166,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .cookie("login_preference", "useApp")
                 .cookie("username", user.getEmail())
                 .header("Location",
-                        "http://localhost:3001/security");
+                        "http://localhost:3003/security");
 
         user = userRepository.findUserByEmailAndRateLimitedFalse("jdoe@example.com").get();
         assertNull(user.getEnrollmentVerificationKey());
@@ -201,7 +188,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .statusCode(302)
                 .cookie("username", user.getEmail())
                 .header("Location",
-                        "http://localhost:3001/security?new=false");
+                        "http://localhost:3003/security?new=false");
 
         user = userRepository.findUserByEmailAndRateLimitedFalse("jdoe@example.com").get();
         assertNull(user.getCreateFromInstitutionKey());
@@ -223,7 +210,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .statusCode(302)
                 .cookie("username", user.getEmail())
                 .header("Location",
-                        "http://localhost:3001/security?new=true");
+                        "http://localhost:3003/security?new=true");
     }
 
     @Test
@@ -268,7 +255,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .when()
                 .get("/servicedesk/" + authenticationRequestId)
                 .header("Location");
-        assertEquals("http://localhost:3001/personal?servicedesk=start", location);
+        assertEquals("http://localhost:3003/personal?servicedesk=start", location);
     }
 
     @Test
@@ -282,7 +269,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
         Response response = given().redirects().follow(false)
                 .when()
                 .get("/servicedesk/" + authenticationRequestId);
-        assertEquals("http://localhost:3000/expired", response.header("Location"));
+        assertEquals("http://localhost:3004/expired", response.header("Location"));
         assertNull(response.cookie("SESSION"));
     }
 
@@ -304,7 +291,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
         Response response = given().redirects().follow(false)
                 .when()
                 .get("/servicedesk/" + authenticationRequestId);
-        assertEquals("http://localhost:3000/expired", response.header("Location"));
+        assertEquals("http://localhost:3004/expired", response.header("Location"));
         assertNull(response.cookie("SESSION"));
     }
 
@@ -316,7 +303,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .when()
                 .get("/servicedesk/" + UUID.randomUUID().toString())
                 .header("Location");
-        assertEquals("http://localhost:3000/expired", location);
+        assertEquals("http://localhost:3004/expired", location);
     }
 
     @Test
@@ -335,7 +322,7 @@ public class LoginControllerTest extends AbstractIntegrationTest {
                 .then()
                 .statusCode(302)
                 .cookie("login_preference", "usePassword")
-                .header("Location", "http://localhost:3001/security");
+                .header("Location", "http://localhost:3003/security");
 
         user = userRepository.findUserByEmailAndRateLimitedFalse("jdoe@example.com").get();
         assertNull(user.getLoginPreferenceKey());

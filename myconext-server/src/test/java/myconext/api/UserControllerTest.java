@@ -349,7 +349,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 .cookie(BROWSER_SESSION_COOKIE_NAME, "true")
                 .get("/saml/guest-idp/magic");
         String location = confirmResponse.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/confirm"));
+        assertTrue(location.startsWith("http://localhost:3004/confirm"));
     }
 
     @Test
@@ -1204,7 +1204,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 .put("/myconext/api/idp/generate_code_request");
 
         String url = (String) response.body().as(Map.class).get("url");
-        url = url.replace("8081", this.port + "");
+        url = url.replace("3004", this.port + "");
 
         response = given()
                 .redirects().follow(false)
@@ -1257,7 +1257,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 .get("/saml/guest-idp/magic")
                 .then()
                 .statusCode(HttpStatus.FOUND.value())
-                .header("Location", "http://localhost:3000/expired");
+                .header("Location", "http://localhost:3004/expired");
     }
 
     @Test
@@ -1283,7 +1283,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
         assertEquals(302, response.getStatusCode());
 
         String location = response.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/login/"));
+        assertTrue(location.startsWith("http://localhost:3004/login/"));
 
         String authenticationRequestId = location.substring(location.lastIndexOf("/") + 1, location.lastIndexOf("?"));
         User user = user("jdoe@example.com");
@@ -1318,7 +1318,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
         assertEquals(302, response.getStatusCode());
 
         String location = response.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/login/"));
+        assertTrue(location.startsWith("http://localhost:3004/login/"));
 
         String authenticationRequestId = location.substring(location.lastIndexOf("/") + 1, location.lastIndexOf("?"));
         User user = user("jdoe@example.com");
@@ -1400,7 +1400,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
         assertEquals(1, user.getPublicKeyCredentials().size());
 
         performWebAuthnRegistration()
-                .body("location", equalTo("http://localhost:3001/security"));
+                .body("location", equalTo("http://localhost:3003/security"));
 
         user = userRepository.findOneUserByEmail("jdoe@example.com");
         assertEquals(2, user.getPublicKeyCredentials().size());
@@ -1413,7 +1413,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
 
         performWebAuthnRegistration()
                 .statusCode(201)
-                .body("location", equalTo("http://localhost:3001/security"))
+                .body("location", equalTo("http://localhost:3003/security"))
                 .cookie("login_preference", "useWebAuthn");
 
         user = userRepository.findOneUserByEmail("jdoe@example.com");
@@ -1618,7 +1618,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 .get("/myconext/api/sp/testWebAuthnUrl")
                 .as(Map.class);
         String url = (String) map.get("url");
-        assertTrue(url.startsWith("http://localhost:3000/webauthnTest/"));
+        assertTrue(url.startsWith("http://localhost:3004/webauthnTest/"));
 
         Matcher matcher = Pattern.compile("/webauthnTest/(.+?)\\?").matcher(url);
         matcher.find();
@@ -1693,7 +1693,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 .cookie(BROWSER_SESSION_COOKIE_NAME, "true")
                 .get("/saml/guest-idp/magic");
         String location = response.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/confirm-stepup?h="));
+        assertTrue(location.startsWith("http://localhost:3004/confirm-stepup?h="));
 
         when()
                 .get("/myconext/api/idp/service/hash/" + samlAuthenticationRequest.getHash())
@@ -2029,7 +2029,7 @@ public class UserControllerTest extends AbstractMailBoxTest {
                 });
         assertEquals("jdoe@example.com", res.get("email"));
         String url = res.get("url");
-        assertTrue(url.startsWith("http://localhost:8081/saml/guest-idp/magic?h="));
+        assertTrue(url.startsWith("http://localhost:3004/saml/guest-idp/magic?h="));
 
         User userFromDB = userRepository.findOneUserByEmail("jdoe@example.com");
         assertNull(userFromDB.getOneTimeLoginCode());

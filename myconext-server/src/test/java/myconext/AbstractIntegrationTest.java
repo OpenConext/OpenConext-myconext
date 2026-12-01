@@ -76,6 +76,7 @@ import static io.restassured.RestAssured.given;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static myconext.security.GuestIdpAuthenticationRequestFilter.BROWSER_SESSION_COOKIE_NAME;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 
@@ -102,7 +103,9 @@ import static org.junit.Assert.assertTrue;
                 "host_headers.active=mijn.test2.eduid.nl",
                 "feature.captcha_enabled=false",
                 "service_desk_role_auto_provisioning=false",
-                "oidc-token-api.enabled=false"
+                "oidc-token-api.enabled=false",
+                // The signed WebAuthn fixtures in src/test/resources/webauthn are bound to this origin
+                "account_origin=http://localhost:3000"
         })
 @ActiveProfiles({"test"})
 @SuppressWarnings("unchecked")
@@ -209,7 +212,7 @@ public abstract class AbstractIntegrationTest implements HasUserRepository {
         assertEquals(302, response.getStatusCode());
 
         String location = response.getHeader("Location");
-        assertTrue(location.startsWith("http://localhost:3000/login/"));
+        assertTrue(location.startsWith("http://localhost:3004/login/"));
         if (!location.contains("?")) {
             return location.substring(location.lastIndexOf("/") + 1);
         }
@@ -334,6 +337,7 @@ public abstract class AbstractIntegrationTest implements HasUserRepository {
         String uri = response.getHeader("Location");
         MultiValueMap<String, String> parameters = UriComponentsBuilder.fromUriString(uri).build().getQueryParams();
         String h = parameters.getFirst("h");
+        assertNotNull("Redirect without 'h' parameter, can't continue the magic link flow: " + uri, h);
         response = given().redirects().follow(false)
                 .when()
                 .queryParam("h", h)

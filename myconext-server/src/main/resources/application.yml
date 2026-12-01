@@ -35,10 +35,9 @@ email:
   from_new_device: noreply+newdevice@surfconext.nl
   error: info@surfconext.nl
   support: support@surfconext.nl
-  magic-link-url: http://localhost:8081/saml/guest-idp/magic
-  my-surfconext-url: http://localhost:3001
+  magic-link-url: http://localhost:3004/saml/guest-idp/magic
   my-gui-url: http://localhost:3003
-  idp-surfconext-url: http://localhost:3000
+  idp-surfconext-url: http://localhost:3004
 #  mail-templates-directory: file://opt/build/main/resources/mail_templates
   mail-templates-directory: classpath:mail_templates
 
@@ -92,15 +91,12 @@ invite:
 mongodb_db: surf_id_test
 base_domain: test2.surfconext.nl
 saml_metadata_base_path: http://localhost:8081
-myconext_base_path: http://localhost:8081
 my_gui_base_path: http://localhost:8081
 servicedesk_base_path: http://localhost:8081
-continue_after_login_url: http://localhost:8081/saml/guest-idp/continue
-account_redirect_url: http://localhost:3000
+continue_after_login_url: http://localhost:3004/saml/guest-idp/continue
 login_gui_redirect_url: http://localhost:3004
 account_id: localhost
-account_origin: http://localhost:3000
-myconext_redirect_url: http://localhost:3001
+account_origin: http://localhost:3004
 my_gui_redirect_url: http://localhost:3003
 servicedesk_redirect_url: http://localhost:3003
 # sp_entity_id represents the SP's that are allowed to connect -- It is a comma separated list
@@ -120,8 +116,7 @@ create-from-institution:
 # The host headers to identify the service the user is logged in
 host_headers:
   service_desk: servicedesk.myconext.nl
-  mijn_ediuid: mijn.myconext.nl
-  my_gui: mijn-new.myconext.nl
+  my_gui: mijn.myconext.nl
   #Only for testing purposes
 #  active: servicedesk.myconext.nl
   active: mijn.myconext.nl
@@ -262,9 +257,7 @@ oidc:
   client-id: myconext.rp.localhost
   secret: secret
   idp-flow-redirect-url: http://localhost:8081/myconext/api/idp/oidc/redirect
-  sp-flow-redirect-url: http://localhost:8081/myconext/api/sp/oidc/redirect
   mobile-flow-redirect-url: http://localhost:8081/myconext/api/mobile/oidc/redirect
-  sp-create-from-institution-redirect-url: http://localhost:8081/myconext/api/sp/create-from-institution/oidc-redirect
   my-gui-sp-flow-redirect-url: http://localhost:8081/myconext/api/sp/oidc/redirect
   my-gui-sp-create-from-institution-redirect-url: http://localhost:8081/myconext/api/sp/create-from-institution/oidc-redirect
   base-url: https://connect.test2.surfconext.nl
@@ -316,7 +309,6 @@ verify:
   client_id: client
   secret: secret
   base_uri: "http://localhost:8282"
-  sp_verify_redirect_url: http://localhost:8081/myconext/api/sp/verify/redirect
   my_gui_sp_verify_redirect_url: http://localhost:8081/myconext/api/sp/verify/redirect
   mobile_verify_redirect_url: http://localhost:8081/myconext/api/mobile/verify/redirect
   idp_verify_redirect_url: http://localhost:8081/myconext/api/idp/verify/redirect
