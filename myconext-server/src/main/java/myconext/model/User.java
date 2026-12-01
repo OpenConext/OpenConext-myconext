@@ -80,6 +80,9 @@ public class User implements Serializable, UserDetails {
     @Setter
     @Indexed
     private String createFromInstitutionKey;
+    //True while the createFromInstitutionKey of a mobile v2 account may not be used, because the one-time code is not yet verified
+    @Setter
+    private boolean createFromInstitutionKeyVerificationPending;
     @Setter
     @Indexed
     private String loginPreferenceKey;

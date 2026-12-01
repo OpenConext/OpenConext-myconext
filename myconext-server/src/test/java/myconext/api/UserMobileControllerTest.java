@@ -239,6 +239,80 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
 
         assertFalse(userFromDB.isNewUser());
         assertNull(userFromDB.getCreateFromInstitutionKey());
+        assertFalse(userFromDB.isCreateFromInstitutionKeyVerificationPending());
+    }
+
+    @Test
+    public void createEduIDWithOneTimeCodeFlowCanNotBeFinalizedWithoutVerification() {
+        String hash = createEduIDV2("unverified.doe@unit.org");
+
+        assertFinalizeForbidden("/mobile/api/create-from-mobile-api/in-app", "h", hash);
+        assertFinalizeForbidden("/mobile/api/create-from-mobile-api", "h", hash);
+        assertFinalizeForbidden("/create-from-institution-login", "key", hash);
+
+        User user = userRepository.findOneUserByEmail("unverified.doe@unit.org");
+        assertTrue(user.isNewUser());
+        assertTrue(user.isCreateFromInstitutionKeyVerificationPending());
+        assertEquals(hash, user.getCreateFromInstitutionKey());
+    }
+
+    @SneakyThrows
+    @Test
+    public void createEduIDWithOneTimeCodeFlowCanNotBeFinalizedAfterWrongCode() {
+        String hash = createEduIDV2("wrong.code@unit.org");
+
+        VerifyOneTimeLoginCode verifyOneTimeLoginCode = new VerifyOneTimeLoginCode("nope");
+        verifyOneTimeLoginCode.setHash(hash);
+        //have to sleep some time, otherwise now() < createdAt + delay
+        Thread.sleep(1000);
+        given()
+                .when()
+                .accept(ContentType.JSON)
+                .contentType(ContentType.JSON)
+                .body(verifyOneTimeLoginCode)
+                .put("/mobile/api/idp/v2/verify_code_request")
+                .then()
+                .statusCode(401);
+
+        assertFinalizeForbidden("/mobile/api/create-from-mobile-api/in-app", "h", hash);
+    }
+
+    @Test
+    public void createEduIDWithOneTimeCodeFlowLegacyUnverifiedUserCanNotBeFinalized() {
+        String hash = createEduIDV2("legacy.doe@unit.org");
+        //Simulate an account created before the verification-pending flag existed
+        User user = userRepository.findOneUserByEmail("legacy.doe@unit.org");
+        user.setCreateFromInstitutionKeyVerificationPending(false);
+        userRepository.save(user);
+
+        assertFinalizeForbidden("/mobile/api/create-from-mobile-api/in-app", "h", hash);
+    }
+
+    private String createEduIDV2(String email) {
+        CreateAccount createAccount = new CreateAccount(email, "Kasd", "Doe", "mobile.api.client_id");
+        Map<String, Object> result = given()
+                .when()
+                .accept(ContentType.JSON)
+                .contentType(ContentType.JSON)
+                .body(createAccount)
+                .post("/mobile/api/idp/v2/create")
+                .as(new TypeRef<>() {
+                });
+        assertEquals(201, result.get("status"));
+        return (String) result.get("hash");
+    }
+
+    private void assertFinalizeForbidden(String path, String paramName, String hash) {
+        CookieFilter cookieFilter = new CookieFilter();
+        given().redirects().follow(false)
+                .when()
+                .filter(cookieFilter)
+                .queryParam(paramName, hash)
+                .get(path)
+                .then()
+                .statusCode(403);
+        assertTrue(cookieFilter.getCookieStore().getCookies().stream()
+                .noneMatch(cookie -> cookie.getName().equals("SESSION") || cookie.getName().equals("username")));
     }
 
     // Destructive action does not require second factor confirmation when using the mobile app

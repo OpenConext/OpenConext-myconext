@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import myconext.config.CreateFromInstitutionProperties;
+import myconext.exceptions.ForbiddenException;
 import myconext.exceptions.UserNotFoundException;
 import myconext.model.SamlAuthenticationRequest;
 import myconext.model.User;
@@ -339,6 +340,13 @@ public class LoginController {
         LOG.info(String.format("Create-from-institution-login called with key=%s, fallback redirectUrl=%s", key, redirectUrl));
         User user = userRepository.findUserByCreateFromInstitutionKey(key)
                 .orElseThrow(() -> new UserNotFoundException("User by createFromInstitutionKey not found"));
+        //Mobile v2 accounts may only be finalized after the one-time code sent to the email is verified. The second
+        //condition covers v2 accounts created before the verification-pending flag existed.
+        if (user.isCreateFromInstitutionKeyVerificationPending() ||
+                (user.isNewUser() && user.getOneTimeLoginCode() != null)) {
+            LOG.warn(String.format("Refusing create-from-institution-login for user %s with unverified email", user.getEmail()));
+            throw new ForbiddenException("Email of user is not verified");
+        }
         boolean newUser = user.isNewUser();
         String createFromInstitutionReturnUrl = user.getCreateFromInstitutionReturnUrl();
         LOG.info(String.format("Create-from-institution-login user=%s, newUser=%s, stored return_to=%s, allowed domains=%s",
