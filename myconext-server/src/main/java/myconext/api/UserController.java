@@ -388,7 +388,9 @@ public class UserController implements UserAuthentication {
                 if (samlAuthenticationRequest != null) {
                     url = this.magicLinkUrl + "?h=" + hash;
                 } else {
-                    //Mobile app
+                    //Mobile app, the email is now proven and the hash may be used to finalize the account
+                    user.setCreateFromInstitutionKeyVerificationPending(false);
+                    userRepository.save(user);
                     url = this.accountRedirectUrl + "/mobile/api/create-from-mobile-api/in-app?h=" + hash;
                 }
                 return ResponseEntity.status(201).body(Map.of("url", url, "email", user.getEmail()));
@@ -520,6 +522,8 @@ public class UserController implements UserAuthentication {
 
         String oneTimeLoginCode = VerificationCodeGenerator.generateOneTimeLoginCode();
         user.startOneTimeLoginCode(oneTimeLoginCode);
+        //The returned hash may only be used to finalize the account after the one-time code is verified
+        user.setCreateFromInstitutionKeyVerificationPending(true);
 
         userRepository.save(user);
 
