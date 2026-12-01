@@ -14,6 +14,16 @@ const nl: AppTranslation = {
     common: {
         loading: 'Laden...',
     },
+    footer: {
+        navLabel: 'Footer',
+        terms: 'Gebruiksvoorwaarden',
+        termsUrl: 'https://eduid.nl/gebruiksvoorwaarden/',
+        privacy: 'Privacy & voorwaarden',
+        privacyUrl: 'https://eduid.nl/privacy/',
+        about: 'Over eduID',
+        aboutUrl: 'https://eduid.nl/about?lang=nl',
+        logoAlt: 'SURF',
+    },
     landing: {
         title: 'Waar is eduID voor?',
         description: 'Jouw ID voor een leven lang leren',

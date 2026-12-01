@@ -37,7 +37,6 @@ $gap: spacing(4);
 }
 
 .logo {
-    font-weight: var(--font-weight-bold);
-    font-size: var(--text-lg-font-size);
-    line-height: var(--text-lg-line-height);
+    display: block;
+    flex-shrink: 0;
 }
