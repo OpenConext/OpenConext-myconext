@@ -16,8 +16,8 @@
     </parent>
     <modules>
         <module>myconext-server</module>
-        <module>account-gui</module>
-        <module>myconext-gui</module>
+<!--        <module>account-gui</module>-->
+<!--        <module>myconext-gui</module>-->
         <module>login-gui</module>
         <module>my-gui</module>
         <module>public-gui</module>
