@@ -152,7 +152,6 @@ public class LoginController {
         result.put("isAuthenticated", authentication != null);
 
         if (isNew) {
-            result.put("new", "TRUE");
             String accountBaseUrl = (String) result.get("accountBaseUrl");
 
             List.of("magicLinkUrl", "continueAfterLoginUrl")
