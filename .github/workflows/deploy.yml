@@ -103,8 +103,6 @@ jobs:
       with:
         files: |
           /home/runner/work/OpenConext-myconext/OpenConext-myconext/myconext-server/target/myconext-server-${{ github.ref_name }}.jar
-          /home/runner/work/OpenConext-myconext/OpenConext-myconext/myconext-gui/target/myconext-gui-${{ github.ref_name }}.zip
-          /home/runner/work/OpenConext-myconext/OpenConext-myconext/account-gui/target/account-gui-${{ github.ref_name }}.zip
           /home/runner/work/OpenConext-myconext/OpenConext-myconext/servicedesk-gui/target/servicedesk-gui-${{ github.ref_name }}.zip
           /home/runner/work/OpenConext-myconext/OpenConext-myconext/public-gui/target/public-gui-${{ github.ref_name }}.zip
           /home/runner/work/OpenConext-myconext/OpenConext-myconext/login-gui/target/login-gui-${{ github.ref_name }}.zip
@@ -124,34 +122,6 @@ jobs:
         registry: ghcr.io
         username: ${{ github.repository_owner }}
         password: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Extract metadata (tags, labels) for MyConext GUI Docker
-      id: meta_myconext_gui
-      uses: docker/metadata-action@v6
-      with:
-        images: ghcr.io/openconext/openconext-myconext/myconext-gui
-        flavor: |
-          latest=false
-        tags: |
-          type=ref,event=tag
-          type=raw,event=tag,value=latest
-          type=raw,event=workflow_dispatch,value=snapshot
-          type=semver,pattern={{version}},value=${{ steps.versioncheck.outputs.version }}
-          type=sha
-
-    - name: Extract metadata (tags, labels) for Account GUI Docker
-      id: meta_account_gui
-      uses: docker/metadata-action@v6
-      with:
-        images: ghcr.io/openconext/openconext-myconext/account-gui
-        flavor: |
-          latest=false
-        tags: |
-          type=ref,event=tag
-          type=raw,event=tag,value=latest
-          type=raw,event=workflow_dispatch,value=snapshot
-          type=semver,pattern={{version}},value=${{ steps.versioncheck.outputs.version }}
-          type=sha
 
     - name: Extract metadata (tags, labels) for Servicedesk GUI Docker
       id: meta_servicedesk_gui
@@ -223,16 +193,6 @@ jobs:
           type=semver,pattern={{version}},value=${{ steps.versioncheck.outputs.version }}
           type=sha
 
-    - name: Build and push the Account gui image
-      uses: docker/build-push-action@v7
-      with:
-        context: account-gui
-        file: account-gui/docker/Dockerfile
-        platforms: linux/amd64
-        push: true
-        tags: ${{ steps.meta_account_gui.outputs.tags }}
-        labels: ${{ steps.meta_account_gui.outputs.labels }}
-
     - name: Build and push the Servicedesk gui image
       uses: docker/build-push-action@v7
       with:
@@ -272,16 +232,6 @@ jobs:
         push: true
         tags: ${{ steps.meta_my_gui.outputs.tags }}
         labels: ${{ steps.meta_my_gui.outputs.labels }}
-
-    - name: Build and push the myconext gui image
-      uses: docker/build-push-action@v7
-      with:
-        context: myconext-gui
-        file: myconext-gui/docker/Dockerfile
-        platforms: linux/amd64
-        push: true
-        tags: ${{ steps.meta_myconext_gui.outputs.tags }}
-        labels: ${{ steps.meta_myconext_gui.outputs.labels }}
 
     - name: Build and push the Server image
       uses: docker/build-push-action@v7
