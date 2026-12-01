@@ -86,6 +86,30 @@ export type ActivityEntry = {
     context: Record<string, string>;
 };
 
+// the service desk member that created or removed a block
+export type BlockActor = {
+    id: string;
+    eduPersonPrincipalName: string;
+    name: string;
+};
+
+// a block of the eduID for all services of the institution, removed blocks are kept
+export type AccountBlock = {
+    id: string;
+    institutionGuid: string;
+    schacHomeOrganization: string;
+    reason: string;
+    createdAt: number;
+    createdBy: BlockActor;
+    removedAt?: number;
+    removedBy?: BlockActor;
+    removalReason?: string;
+    active: boolean;
+};
+
+// the maximum length of the reason of a (removal of a) block
+export const MAX_BLOCK_REASON_LENGTH = 1024;
+
 export type ServiceDeskUserDetail = {
     id: string;
     uid: string;
@@ -97,6 +121,8 @@ export type ServiceDeskUserDetail = {
     dateOfBirth?: number;
     namesVerified: boolean;
     blocked: boolean;
+    // all blocks for the institution of the service desk member, most recent first
+    blocks: AccountBlock[];
     mfaMethods: string[];
     affiliations: string[];
     verifiedBy: string[];
@@ -111,11 +137,12 @@ export const getUserDetail = (id: string) =>
         `/myconext/api/servicedesk/users/${encodeURIComponent(id)}`,
     );
 
-export const blockUser = (id: string) =>
+export const blockUser = (id: string, reason: string) =>
     apiFetch(
         `/myconext/api/servicedesk/users/${encodeURIComponent(id)}/block`,
         {
             method: 'PUT',
+            body: { reason },
         },
     );
 
@@ -131,11 +158,12 @@ export type ServiceDeskStats = {
 export const getStats = () =>
     apiFetch<ServiceDeskStats>('/myconext/api/servicedesk/stats');
 
-export const unblockUser = (id: string) =>
+export const unblockUser = (id: string, reason: string) =>
     apiFetch(
         `/myconext/api/servicedesk/users/${encodeURIComponent(id)}/unblock`,
         {
             method: 'PUT',
+            body: { reason },
         },
     );
 

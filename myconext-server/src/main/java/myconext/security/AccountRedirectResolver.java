@@ -55,6 +55,14 @@ public class AccountRedirectResolver {
     }
 
     /**
+     * The login-gui if configured, otherwise the account-gui. For pages that only exist in the login-gui and do not
+     * depend on the session or the host of the GUI that started the flow, e.g. the page for a blocked account.
+     */
+    public String resolveLoginGui() {
+        return loginGuiAuthority != null ? loginGuiRedirectUrl : accountRedirectUrl;
+    }
+
+    /**
      * The account GUI that started the given login flow, as remembered in {@link SamlAuthenticationRequest#getGuiRedirectUrl()}.
      * For callbacks from external parties, that arrive on the host registered with them and not on the host of the GUI.
      * Only one of the two configured URLs is returned, whatever is stored.

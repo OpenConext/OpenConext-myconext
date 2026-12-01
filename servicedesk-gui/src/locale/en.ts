@@ -135,6 +135,13 @@ const en = {
         verified: 'Verified',
         blocked: 'Blocked',
     },
+    blocks: {
+        title: 'Blocks',
+        active: 'Blocked by {{name}} on {{date}}',
+        removed:
+            'Blocked by {{name}} on {{date}}, lifted by {{removedBy}} on {{removedAt}}',
+        removalReason: 'Lifted: {{reason}}',
+    },
     activity: {
         you: ' (you)',
         title: 'Activity',
@@ -207,6 +214,8 @@ const en = {
             notice: '{{name}} will not receive an automatic message about this block.',
         },
         cancel: 'Cancel',
+        reason: 'Reason',
+        reasonPlaceholder: 'E.g. a reference to the internal ticket',
         confirm: 'Block',
         error: 'The user could not be blocked',
     },
@@ -221,6 +230,7 @@ const en = {
             notice: '{{name}} will not receive an automatic message about this change.',
         },
         cancel: 'Cancel',
+        reason: 'Reason',
         confirm: 'Unblock',
         error: 'The user could not be unblocked',
     },

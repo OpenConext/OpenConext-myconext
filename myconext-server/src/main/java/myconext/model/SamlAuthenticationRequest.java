@@ -99,6 +99,14 @@ public class SamlAuthenticationRequest implements Serializable {
     @Setter
     private boolean rememberMeQuestionAsked = false;
 
+    //All entityIds of the services in the chain of the request: the RequesterID's of the Scoping and the issuer
+    @Setter
+    private List<String> requesterEntityIds = new ArrayList<>();
+
+    //The institution that blocked the user for the requested service, see AccountBlock. Only set when blocked
+    @Setter
+    private String blockedInstitutionGuid;
+
     public SamlAuthenticationRequest(boolean testInstance) {
         this.id = UUID.randomUUID().toString();
         this.testInstance = testInstance;

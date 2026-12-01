@@ -35,6 +35,10 @@
         gap: calc(var(--spacing) * 1.5);
         min-width: 0;
 
+        .block-user__reason {
+            margin-top: calc(var(--spacing) * 2);
+        }
+
         ul {
             padding-left: calc(var(--spacing) * 6);
             font-size: var(--text-sm-font-size);

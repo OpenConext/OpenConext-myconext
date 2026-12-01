@@ -140,7 +140,8 @@ public class SecurityConfiguration {
                             Manage serviceProviderResolver,
                             IdentityProviderMetaData identityProviderMetaData,
                             CookieValueEncoder cookieValueEncoder,
-                            SecurityContextRepository securityContextRepository) {
+                            SecurityContextRepository securityContextRepository,
+                            AccountBlockGuard accountBlockGuard) {
             ACR.initialize(
                     linkedInstitution,
                     validateNames,
@@ -197,7 +198,8 @@ public class SecurityConfiguration {
                     configuration,
                     identityProviderMetaData,
                     cookieValueEncoder,
-                    securityContextRepository
+                    securityContextRepository,
+                    accountBlockGuard
             );
         }
 

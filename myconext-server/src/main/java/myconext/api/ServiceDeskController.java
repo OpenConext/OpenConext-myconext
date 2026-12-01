@@ -5,18 +5,22 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.Getter;
 import myconext.activity.ActivityContext;
+import myconext.exceptions.ConflictException;
 import myconext.exceptions.ForbiddenException;
+import myconext.exceptions.InvalidInputException;
 import myconext.exceptions.RemoteException;
 import myconext.exceptions.UserNotFoundException;
 import myconext.invite.Invite;
 import myconext.manage.Manage;
 import myconext.model.*;
 import myconext.repository.ExternalUserRepository;
+import myconext.repository.ServiceDeskScope;
 import myconext.repository.ServiceDeskUserRepository;
 import myconext.repository.UserRepository;
 import myconext.verify.AttributeMapper;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +34,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 
 @RestController
@@ -45,19 +52,34 @@ public class ServiceDeskController {
     private final AttributeMapper attributeMapper;
     private final Manage manage;
     private final Invite invite;
+    private final Set<String> eduIDSchacHomeOrganizations;
+
+    /**
+     * The users shown to a service desk member: the users with a (external) linked account for the institution, and
+     * the users with a role of the institution in Invite. The roles are by eduperson_principal_name, which is
+     * uid@schac_home_organization for eduID users
+     */
+    private record InstitutionScope(ServiceDeskScope scope, Map<String, List<String>> rolesByEppn) {
+    }
 
     public ServiceDeskController(UserRepository userRepository,
                                  ExternalUserRepository externalUserRepository,
                                  ServiceDeskUserRepository serviceDeskUserRepository,
                                  AttributeMapper attributeMapper,
                                  Manage manage,
-                                 Invite invite) {
+                                 Invite invite,
+                                 @Value("${schac_home_organizations}") String eduIDSchacHomeOrganizations) {
         this.userRepository = userRepository;
         this.externalUserRepository = externalUserRepository;
         this.serviceDeskUserRepository = serviceDeskUserRepository;
         this.attributeMapper = attributeMapper;
         this.manage = manage;
         this.invite = invite;
+        this.eduIDSchacHomeOrganizations = Stream.of(eduIDSchacHomeOrganizations.split(","))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .map(String::toLowerCase)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @GetMapping("/me")
@@ -84,27 +106,48 @@ public class ServiceDeskController {
         ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
-        String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
-        ServiceDeskUserSearchResult result = serviceDeskUserRepository.search(schacHomeOrganization,
-                query, mfaMethods, blocked, sort, !"desc".equalsIgnoreCase(direction), page, size);
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        //The users with a role are part of the query, so the filters, sorting, total and paging include them
+        ServiceDeskUserSearchResult result = serviceDeskUserRepository.search(scope.scope(), query, mfaMethods, blocked, sort, !"desc".equalsIgnoreCase(direction), page, size);
 
-        Map<String, List<String>> roles = rolesOfInstitution(schacHomeOrganization);
-        if (roles.isEmpty()) {
+        if (scope.rolesByEppn().isEmpty()) {
             return ResponseEntity.ok(result);
         }
         List<ServiceDeskUser> users = result.users().stream()
-                .map(user -> user.withRoles(roles.getOrDefault(user.eduPersonPrincipalName(), List.of())))
+                .map(user -> user.withRoles(scope.rolesByEppn().getOrDefault(user.eduPersonPrincipalName(), List.of())))
                 .toList();
         return ResponseEntity.ok(new ServiceDeskUserSearchResult(users, result.total(), result.page(), result.pageSize()));
     }
 
-    private Map<String, List<String>> rolesOfInstitution(String schacHomeOrganization) {
-        //The roles in Invite are coupled to the organization GUID of the institution in Manage
-        return manage.findIdentityProviderByDomainName(schacHomeOrganization)
-                .map(IdentityProvider::getInstitutionGuid)
+    private InstitutionScope institutionScope(ExternalUser serviceDeskMember) {
+        String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
+        //The roles in Invite and the account blocks are coupled to the organization GUID of the institution in Manage
+        String institutionGuid = StringUtils.hasText(schacHomeOrganization) ?
+                manage.findIdentityProviderByDomainName(schacHomeOrganization)
+                        .map(IdentityProvider::getInstitutionGuid)
+                        .filter(StringUtils::hasText)
+                        .orElse(null) : null;
+        Map<String, List<String>> rolesByEppn = institutionGuid != null ?
+                invite.rolesByOrganizationGUID(institutionGuid) : Map.of();
+        return new InstitutionScope(new ServiceDeskScope(schacHomeOrganization, institutionGuid, roleUids(rolesByEppn)),
+                rolesByEppn);
+    }
+
+    /**
+     * The uids of the eduID users, the eppn of an eduID user is uid@schac_home_organization of eduID
+     */
+    private Set<String> roleUids(Map<String, List<String>> rolesByEppn) {
+        return rolesByEppn.keySet().stream()
+                .map(eppn -> {
+                    int indexOfAt = eppn.lastIndexOf('@');
+                    if (indexOfAt <= 0 || !eduIDSchacHomeOrganizations.contains(
+                            eppn.substring(indexOfAt + 1).toLowerCase())) {
+                        return null;
+                    }
+                    return eppn.substring(0, indexOfAt);
+                })
                 .filter(StringUtils::hasText)
-                .map(invite::rolesByOrganizationGUID)
-                .orElse(Map.of());
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @GetMapping("/stats")
@@ -128,42 +171,47 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        return ResponseEntity.ok(serviceDeskUserRepository.findDetail(id, serviceDeskMember.getSchacHomeOrganization())
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        return ResponseEntity.ok(serviceDeskUserRepository.findDetail(id, scope.scope())
                 .orElseThrow(() -> new UserNotFoundException(id)));
     }
 
     @PutMapping("/users/{id}/block")
     @Operation(summary = "Block user",
-            description = "Block a user with a linked account for the institution of the logged in service desk member")
+            description = "Block the access of a user to all services of the institution of the logged in service desk member. " +
+                    "The reason is required. Returns 409 if the user is already blocked")
     public ResponseEntity<StatusResponse> blockUser(Authentication authentication,
-                                                    @PathVariable("id") String id) {
+                                                    @PathVariable("id") String id,
+                                                    @RequestBody AccountBlockRequest request) {
         String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
         ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
+        String reason = reason(request, true);
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.block(id, serviceDeskMember.getSchacHomeOrganization(),
-                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
-            throw new UserNotFoundException(id);
-        }
+        ServiceDeskScope scope = blockScope(serviceDeskMember);
+        handleBlockResult(serviceDeskUserRepository.block(id, scope, reason, actor(serviceDeskMember),
+                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName())), id, "already blocked");
         LOG.info(String.format("Service desk member %s blocked user %s", serviceDeskMember.getEmail(), id));
         return ResponseEntity.ok(new StatusResponse(HttpStatus.OK.value()));
     }
 
     @PutMapping("/users/{id}/unblock")
     @Operation(summary = "Unblock user",
-            description = "Unblock a user with a linked account for the institution of the logged in service desk member")
+            description = "Lift the block of a user for the institution of the logged in service desk member. The block " +
+                    "is kept in the history. The reason is optional. Returns 409 if the user is not blocked")
     public ResponseEntity<StatusResponse> unblockUser(Authentication authentication,
-                                                      @PathVariable("id") String id) {
+                                                      @PathVariable("id") String id,
+                                                      @RequestBody(required = false) AccountBlockRequest request) {
         String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
         ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
+        String reason = reason(request, false);
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.unblock(id, serviceDeskMember.getSchacHomeOrganization(),
-                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
-            throw new UserNotFoundException(id);
-        }
+        ServiceDeskScope scope = blockScope(serviceDeskMember);
+        handleBlockResult(serviceDeskUserRepository.unblock(id, scope, reason, actor(serviceDeskMember),
+                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName())), id, "not blocked");
         LOG.info(String.format("Service desk member %s unblocked user %s", serviceDeskMember.getEmail(), id));
         return ResponseEntity.ok(new StatusResponse(HttpStatus.OK.value()));
     }
@@ -178,12 +226,48 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         //Users of other institutions are not found
-        if (!serviceDeskUserRepository.resetMfa(id, serviceDeskMember.getSchacHomeOrganization(),
+        InstitutionScope scope = institutionScope(serviceDeskMember);
+        if (!serviceDeskUserRepository.resetMfa(id, scope.scope(),
                 ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
             throw new UserNotFoundException(id);
         }
         LOG.info(String.format("Service desk member %s reset the MFA of user %s", serviceDeskMember.getEmail(), id));
         return ResponseEntity.ok(new StatusResponse(HttpStatus.OK.value()));
+    }
+
+    private ServiceDeskScope blockScope(ExternalUser serviceDeskMember) {
+        ServiceDeskScope scope = institutionScope(serviceDeskMember).scope();
+        if (!scope.canBlock()) {
+            //Blocks are enforced for the services of the institution by its GUID in Manage
+            throw new ForbiddenException(String.format("The institution %s of service desk member %s is not known in Manage",
+                    scope.schacHomeOrganization(), serviceDeskMember.getEmail()));
+        }
+        return scope;
+    }
+
+    private static String reason(AccountBlockRequest request, boolean required) {
+        String reason = request != null && StringUtils.hasText(request.reason()) ? request.reason().trim() : null;
+        if (required && reason == null) {
+            throw new InvalidInputException("The reason of a block is required");
+        }
+        if (reason != null && reason.length() > AccountBlock.MAX_REASON_LENGTH) {
+            throw new InvalidInputException("The reason exceeds " + AccountBlock.MAX_REASON_LENGTH + " characters");
+        }
+        return reason;
+    }
+
+    private static AccountBlock.Actor actor(ExternalUser serviceDeskMember) {
+        return new AccountBlock.Actor(serviceDeskMember.getId(), serviceDeskMember.getEduPersonPrincipalName(),
+                serviceDeskMember.getName());
+    }
+
+    private static void handleBlockResult(ServiceDeskUserRepository.BlockResult result, String id, String conflict) {
+        switch (result) {
+            case USER_NOT_FOUND -> throw new UserNotFoundException(id);
+            case CONFLICT -> throw new ConflictException(String.format("User %s is %s", id, conflict));
+            case DONE -> {
+            }
+        }
     }
 
     @GetMapping("/logout")

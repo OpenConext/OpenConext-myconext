@@ -17,6 +17,7 @@ import myconext.api.ClientAuthenticationResponse;
 import myconext.api.HasUserRepository;
 import myconext.manage.Manage;
 import myconext.manage.MockManage;
+import myconext.model.AccountBlock;
 import myconext.model.*;
 import myconext.repository.*;
 import myconext.tiqr.TiqrConfiguration;
@@ -183,7 +184,8 @@ public abstract class AbstractIntegrationTest implements HasUserRepository {
                             .insert(readFromFile(clazz))
                             .execute());
             Arrays.asList(PasswordResetHash.class, ChangeEmailHash.class, Challenge.class, EmailsSend.class,
-                            Registration.class, Authentication.class, Enrollment.class, LinkAccountRequest.class)
+                            Registration.class, Authentication.class, Enrollment.class, LinkAccountRequest.class,
+                            AccountBlock.class)
                     .forEach(clazz -> mongoTemplate.bulkOps(BulkOperations.BulkMode.ORDERED, clazz)
                             .remove(new Query())
                             .execute());

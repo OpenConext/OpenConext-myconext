@@ -113,6 +113,27 @@
         border-bottom: 1px solid var(--border);
     }
 
+    &__block {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--spacing) * 1);
+        padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+        border-bottom: 1px solid var(--border);
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    &__block-reason {
+        padding-left: calc(var(--spacing) * 6);
+        font-size: var(--text-sm-font-size);
+        line-height: var(--text-sm-line-height);
+        color: var(--muted-foreground);
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
     &__activity-text {
         display: inline-flex;
         gap: calc(var(--spacing) * 1.5);

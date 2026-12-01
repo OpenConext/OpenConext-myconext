@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { SealCheckIcon } from '@phosphor-icons/react';
 import {
     AlertDialog,
@@ -13,6 +15,7 @@ import {
 } from '@surfnet/curve-react';
 
 import I18n from '../locale/I18n';
+import { BlockReasonField } from './BlockReasonField';
 import './BlockUserDialog.scss';
 
 type UnblockUserDialogProps = {
@@ -20,7 +23,7 @@ type UnblockUserDialogProps = {
     institution?: string;
     isPending: boolean;
     isError: boolean;
-    onConfirm: () => void;
+    onConfirm: (reason: string) => void;
     onClose: () => void;
 };
 
@@ -34,6 +37,7 @@ export const UnblockUserDialog = ({
     onClose,
 }: UnblockUserDialogProps) => {
     const params = { name, institution: institution ?? '' };
+    const [reason, setReason] = useState('');
     return (
         <AlertDialog open onOpenChange={(open) => !open && onClose()}>
             <AlertDialogContent className="block-user">
@@ -55,6 +59,13 @@ export const UnblockUserDialog = ({
                                 </li>
                             ))}
                         </ul>
+                        <BlockReasonField
+                            id="unblock-reason"
+                            label={I18n.t('unblockUser.reason')}
+                            optional
+                            value={reason}
+                            onChange={setReason}
+                        />
                         {isError && (
                             <FieldError>
                                 {I18n.t('unblockUser.error')}
@@ -66,7 +77,10 @@ export const UnblockUserDialog = ({
                     <AlertDialogCancel>
                         {I18n.t('unblockUser.cancel')}
                     </AlertDialogCancel>
-                    <AlertDialogAction disabled={isPending} onClick={onConfirm}>
+                    <AlertDialogAction
+                        disabled={isPending}
+                        onClick={() => onConfirm(reason.trim())}
+                    >
                         {I18n.t('unblockUser.confirm')}
                     </AlertDialogAction>
                 </AlertDialogFooter>

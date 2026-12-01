@@ -152,12 +152,12 @@ export const UserDetail = () => {
         void load();
     }, [id, reloads]);
 
-    const block = async () => {
+    const block = async (reason: string) => {
         setBlockPending(true);
         setBlockFailed(false);
         try {
             const wasBlocked = user?.blocked;
-            await (wasBlocked ? unblockUser : blockUser)(id ?? '');
+            await (wasBlocked ? unblockUser : blockUser)(id ?? '', reason);
             toast.success(
                 I18n.t(
                     wasBlocked
@@ -270,7 +270,7 @@ export const UserDetail = () => {
                     institution={institution}
                     isPending={blockPending}
                     isError={blockFailed}
-                    onConfirm={() => void block()}
+                    onConfirm={(reason) => void block(reason)}
                     onClose={() => setBlocking(false)}
                 />
             )}
@@ -280,7 +280,7 @@ export const UserDetail = () => {
                     institution={institution}
                     isPending={blockPending}
                     isError={blockFailed}
-                    onConfirm={() => void block()}
+                    onConfirm={(reason) => void block(reason)}
                     onClose={() => setBlocking(false)}
                 />
             )}
@@ -379,6 +379,63 @@ export const UserDetail = () => {
                         </Button>
                     </div>
                 </div>
+
+                {user.blocks.length > 0 && (
+                    <>
+                        <div className="user-detail__activity-header">
+                            <h2>{I18n.t('blocks.title')}</h2>
+                        </div>
+                        <div className="user-detail__card user-detail__activities">
+                            {user.blocks.map((accountBlock) => (
+                                <div
+                                    key={accountBlock.id}
+                                    className="user-detail__block"
+                                >
+                                    <span className="user-detail__activity-text">
+                                        {accountBlock.active ? (
+                                            <ProhibitIcon />
+                                        ) : (
+                                            <SealCheckIcon />
+                                        )}
+                                        <span>
+                                            {I18n.t(
+                                                accountBlock.active
+                                                    ? 'blocks.active'
+                                                    : 'blocks.removed',
+                                                {
+                                                    name: accountBlock.createdBy
+                                                        .name,
+                                                    date: formatDateTime(
+                                                        accountBlock.createdAt,
+                                                    ),
+                                                    removedBy:
+                                                        accountBlock.removedBy
+                                                            ?.name ?? '',
+                                                    removedAt:
+                                                        accountBlock.removedAt
+                                                            ? formatDateTime(
+                                                                  accountBlock.removedAt,
+                                                              )
+                                                            : '',
+                                                },
+                                            )}
+                                        </span>
+                                    </span>
+                                    <span className="user-detail__block-reason">
+                                        {accountBlock.reason}
+                                    </span>
+                                    {accountBlock.removalReason && (
+                                        <span className="user-detail__block-reason">
+                                            {I18n.t('blocks.removalReason', {
+                                                reason: accountBlock.removalReason,
+                                            })}
+                                        </span>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
 
                 <div className="user-detail__activity-header">
                     <h2>{I18n.t('activity.title')}</h2>

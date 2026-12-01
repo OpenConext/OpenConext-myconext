@@ -78,6 +78,20 @@ const pt: AppTranslation = {
         info: "You've reached the maximum verification attempts.",
         back: 'Go to eduid.nl',
     },
+    blocked: {
+        title: 'Access blocked',
+        info: '{{institution}} has blocked your access to {{serviceName}} and the other services of {{institution}}.',
+        infoNoInstitution:
+            'The institution of {{serviceName}} has blocked your access to its services.',
+        unknown:
+            'Your access to this service has been blocked by the institution, or the login has expired.',
+        active: 'Your eduID itself is still active, you can keep using it for the services of other institutions.',
+        contact:
+            'Do you have questions about this block? Please contact the service desk of {{institution}}.',
+        contactNoInstitution:
+            'Do you have questions about this block? Please contact the service desk of the institution.',
+        back: 'Go to eduid.nl',
+    },
     rateLimited: {
         title: 'Maximum attempts reached',
         info: "You've reached the maximum attempts and your account is suspended for 15 minutes.",

@@ -135,6 +135,13 @@ const nl = {
         verified: 'Geverifieerd',
         blocked: 'Geblokkeerd',
     },
+    blocks: {
+        title: 'Blokkades',
+        active: 'Geblokkeerd door {{name}} op {{date}}',
+        removed:
+            'Geblokkeerd door {{name}} op {{date}}, opgeheven door {{removedBy}} op {{removedAt}}',
+        removalReason: 'Opgeheven: {{reason}}',
+    },
     activity: {
         you: ' (jij)',
         title: 'Activiteit',
@@ -209,6 +216,8 @@ const nl = {
             notice: '{{name}} krijgt geen automatisch bericht over deze blokkade.',
         },
         cancel: 'Annuleren',
+        reason: 'Reden',
+        reasonPlaceholder: 'Bijv. een verwijzing naar het interne ticket',
         confirm: 'Blokkeren',
         error: 'De gebruiker kon niet worden geblokkeerd',
     },
@@ -223,6 +232,7 @@ const nl = {
             notice: '{{name}} krijgt geen automatisch bericht over deze wijziging.',
         },
         cancel: 'Annuleren',
+        reason: 'Reden',
         confirm: 'Deblokkeren',
         error: 'De gebruiker kon niet worden gedeblokkeerd',
     },

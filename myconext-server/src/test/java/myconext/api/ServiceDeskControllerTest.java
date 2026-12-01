@@ -10,6 +10,8 @@ import myconext.model.ServiceProvider;
 import myconext.model.ControlCode;
 import myconext.model.ExternalLinkedAccount;
 import myconext.model.ServiceDeskStats;
+import myconext.model.AccountBlock;
+import myconext.repository.AccountBlockRepository;
 import myconext.repository.ServiceDeskUserRepository;
 import com.mongodb.ExplainVerbosity;
 import org.bson.Document;
@@ -56,8 +58,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class ServiceDeskControllerTest
         extends AbstractIntegrationTest {
 
+    //The institution GUID of example.com, the institution of the service desk member, in MockManage
+    private static final String INSTITUTION_GUID = "8017e83f-bca7-e911-90f2-0050569571ea";
+
     @Autowired
     private Invite invite;
+
+    @Autowired
+    private AccountBlockRepository accountBlockRepository;
 
     private MockInvite mockInvite() {
         return (MockInvite) invite;
@@ -206,6 +214,53 @@ class ServiceDeskControllerTest
     }
 
     @Test
+    void searchUsersWithRoleOnly() {
+        confirmIdentityOfMdoe();
+        //jdoe has no linked account for example.com, but has a role of the institution in Invite
+        mockInvite().setRoles("8017e83f-bca7-e911-90f2-0050569571ea",
+                Map.of("1234567890@surfguest.nl", List.of("Guests"), "unknown@eduid.nl", List.of("Nope"),
+                        "mdoe@other.org", List.of("Nope")));
+        try {
+            ServiceDeskUserSearchResult result = search(Map.of("sort", "email"));
+            assertEquals(2, result.total());
+            assertEquals(List.of("jdoe@example.com", "mdoe@example.com"),
+                    result.users().stream().map(user -> user.email()).toList());
+            assertEquals(List.of("Guests"), result.users().getFirst().roles());
+            assertTrue(result.users().get(1).roles().isEmpty());
+            //Paging includes the users with a role
+            ServiceDeskUserSearchResult secondPage = search(Map.of("sort", "email", "size", "1", "page", "1"));
+            assertEquals(2, secondPage.total());
+            assertEquals("mdoe@example.com", secondPage.users().getFirst().email());
+            //Filters apply to the users with a role
+            assertEquals(1, search(Map.of("query", "jdoe")).total());
+
+            String jdoeId = userRepository.findOneUserByEmail("jdoe@example.com").getId();
+            given()
+                    .when()
+                    .pathParam("id", jdoeId)
+                    .get("/myconext/api/servicedesk/users/{id}")
+                    .then()
+                    .statusCode(200);
+        } finally {
+            mockInvite().clear();
+        }
+        assertEquals(1, search(Map.of()).total());
+    }
+
+    @Test
+    void searchUsesUidIndex() {
+        //Same part of the filter and collation as the user search for users with a role in ServiceDeskUserRepository
+        Document filter = new Document("uid", new Document("$in", List.of("1234567890", "mdoe")));
+        Document explain = mongoTemplate.getCollection("users")
+                .find(filter)
+                .collation(ServiceDeskUserRepository.CASE_INSENSITIVE.toMongoCollation())
+                .explain();
+        String winningPlan = explain.get("queryPlanner", Document.class).get("winningPlan", Document.class).toJson();
+        assertTrue(winningPlan.contains("IXSCAN"), winningPlan);
+        assertFalse(winningPlan.contains("COLLSCAN"), winningPlan);
+    }
+
+    @Test
     void stats() {
         seedUsers();
 
@@ -288,9 +343,12 @@ class ServiceDeskControllerTest
     void searchUsersBlocked() {
         confirmIdentityOfMdoe();
         User user = userRepository.findOneUserByEmail("mdoe@example.com");
-        user.setBlocked(true);
-        userRepository.save(user);
+        //A block of another institution does not count
+        insertBlock(user.getId(), "other-institution-guid");
+        assertEquals(0, search(Map.of("blocked", "true")).total());
+        assertFalse(search(Map.of()).users().getFirst().blocked());
 
+        insertBlock(user.getId(), INSTITUTION_GUID);
         assertEquals(1, search(Map.of("blocked", "true")).total());
         assertEquals(0, search(Map.of("blocked", "false")).total());
         assertTrue(search(Map.of()).users().getFirst().blocked());
@@ -446,16 +504,19 @@ class ServiceDeskControllerTest
         String id = search(Map.of()).users().getFirst().id();
         assertFalse(search(Map.of()).users().getFirst().blocked());
 
-        given()
-                .when()
-                .pathParam("id", id)
-                .put("/myconext/api/servicedesk/users/{id}/block")
-                .then()
-                .statusCode(200);
+        block(id, "Hacking attempt", 200);
 
         User blocked = userRepository.findOneUserByEmail("mdoe@example.com");
-        assertTrue(blocked.isBlocked());
+        assertTrue(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
+        assertFalse(accountBlockRepository.isBlocked(id, "other-institution-guid"));
         assertEquals(1, search(Map.of("blocked", "true")).total());
+        AccountBlock block = accountBlockRepository.history(id, INSTITUTION_GUID).getFirst();
+        assertEquals("Hacking attempt", block.getReason());
+        assertEquals("example.com", block.getSchacHomeOrganization());
+        assertEquals("Mary Doe", block.getCreatedBy().name());
+        assertNotNull(block.getCreatedBy().eduPersonPrincipalName());
+        assertNotNull(block.getCreatedAt());
+        assertNull(block.getRemovedAt());
         Activity activity = blocked.recentActivities(1).getFirst();
         assertEquals(ActivityEvent.BLOCKED_ACCOUNT, activity.getEvent());
         assertNotNull(activity.getContext().get("actor"));
@@ -466,20 +527,84 @@ class ServiceDeskControllerTest
     void unblockUser() {
         confirmIdentityOfMdoe();
         String id = search(Map.of()).users().getFirst().id();
-        given().when().pathParam("id", id).put("/myconext/api/servicedesk/users/{id}/block").then().statusCode(200);
+        block(id, "First", 200);
+        unblock(id, "Resolved", 200);
 
+        User unblocked = userRepository.findOneUserByEmail("mdoe@example.com");
+        assertFalse(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
+        assertEquals(0, search(Map.of("blocked", "true")).total());
+        assertEquals(ActivityEvent.DEBLOCKED_ACCOUNT, unblocked.recentActivities(1).getFirst().getEvent());
+        assertEquals(ActivityEvent.BLOCKED_ACCOUNT, unblocked.recentActivities(2).get(1).getEvent());
+
+        //A user can be blocked again, the history of all blocks is kept and shown in the details
+        block(id, "Second", 200);
+        ServiceDeskUserDetail detail = given()
+                .when()
+                .pathParam("id", id)
+                .get("/myconext/api/servicedesk/users/{id}")
+                .as(ServiceDeskUserDetail.class);
+        assertTrue(detail.blocked());
+        assertEquals(List.of("Second", "First"), detail.blocks().stream().map(AccountBlock::getReason).toList());
+        AccountBlock removed = detail.blocks().get(1);
+        assertNotNull(removed.getRemovedAt());
+        assertEquals("Resolved", removed.getRemovalReason());
+        assertEquals("Mary Doe", removed.getRemovedBy().name());
+    }
+
+    @Test
+    void blockUserTwice() {
+        confirmIdentityOfMdoe();
+        String id = search(Map.of()).users().getFirst().id();
+        block(id, "First", 200);
+        //At most one active block per institution
+        block(id, "Second", 409);
+        assertEquals(1, accountBlockRepository.history(id, INSTITUTION_GUID).size());
+    }
+
+    @Test
+    void blockUserWithoutReason() {
+        confirmIdentityOfMdoe();
+        String id = search(Map.of()).users().getFirst().id();
+        block(id, "  ", 400);
+        block(id, "x".repeat(AccountBlock.MAX_REASON_LENGTH + 1), 400);
+        assertFalse(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
+    }
+
+    @Test
+    void unblockUserNotBlocked() {
+        confirmIdentityOfMdoe();
+        String id = search(Map.of()).users().getFirst().id();
+        //The reason of an unblock is optional
         given()
                 .when()
                 .pathParam("id", id)
                 .put("/myconext/api/servicedesk/users/{id}/unblock")
                 .then()
-                .statusCode(200);
+                .statusCode(409);
+    }
 
-        User unblocked = userRepository.findOneUserByEmail("mdoe@example.com");
-        assertFalse(unblocked.isBlocked());
-        assertEquals(0, search(Map.of("blocked", "true")).total());
-        assertEquals(ActivityEvent.DEBLOCKED_ACCOUNT, unblocked.recentActivities(1).getFirst().getEvent());
-        assertEquals(ActivityEvent.BLOCKED_ACCOUNT, unblocked.recentActivities(2).get(1).getEvent());
+    @Test
+    void blocksRemovedWithUser() {
+        confirmIdentityOfMdoe();
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        block(user.getId(), "Reason", 200);
+        insertBlock(user.getId(), "other-institution-guid");
+        String otherId = userRepository.findOneUserByEmail("jdoe@example.com").getId();
+        insertBlock(otherId, INSTITUTION_GUID);
+
+        userRepository.delete(user);
+
+        assertTrue(accountBlockRepository.history(user.getId(), INSTITUTION_GUID).isEmpty());
+        assertTrue(accountBlockRepository.history(user.getId(), "other-institution-guid").isEmpty());
+        assertTrue(accountBlockRepository.isBlocked(otherId, INSTITUTION_GUID));
+    }
+
+    @Test
+    void searchUsesAccountBlockIndex() {
+        Document filter = new Document("institutionGuid", INSTITUTION_GUID).append("removedAt", null);
+        Document explain = mongoTemplate.getCollection("account_blocks").find(filter).explain();
+        String winningPlan = explain.get("queryPlanner", Document.class).get("winningPlan", Document.class).toJson();
+        assertTrue(winningPlan.contains("account_block_active_unique"), winningPlan);
     }
 
     @Test
@@ -536,10 +661,12 @@ class ServiceDeskControllerTest
         given()
                 .when()
                 .pathParam("id", id)
+                .body(Map.of("reason", "Reason"))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .put("/myconext/api/servicedesk/users/{id}/block")
                 .then()
                 .statusCode(404);
-        assertFalse(userRepository.findOneUserByEmail("mdoe@example.com").isBlocked());
+        assertFalse(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
     }
 
     @Test
@@ -584,7 +711,6 @@ class ServiceDeskControllerTest
                     "seed" + i + "@" + org, "subject" + i, given, family, affiliations.get(i % affiliations.size()),
                     List.of(), true, now, expires))));
             //Variety: 5 blocked, 9 with the app, 9 with a passkey, 7 with a password (some with both)
-            user.setBlocked(i % 5 == 0 && i < 25);
             if (i % 2 == 0 && i < 18) {
                 user.getSurfSecureId().put(SURFSecureID.PHONE_VERIFIED, "+3161234567" + (i % 10));
             }
@@ -610,6 +736,9 @@ class ServiceDeskControllerTest
                 user.addActivity(ActivityEvent.values()[(i + a) % 8 + 4], Map.of("name", "Seed " + a));
             }
             userRepository.save(user);
+            if (i % 5 == 0 && i < 25) {
+                insertBlock(userRepository.findOneUserByEmail(email).getId(), INSTITUTION_GUID);
+            }
         }
     }
 
@@ -628,6 +757,33 @@ class ServiceDeskControllerTest
                 .put("/myconext/api/servicedesk/approve")
                 .then()
                 .statusCode(201);
+    }
+
+    private void block(String id, String reason, int expectedStatus) {
+        given()
+                .when()
+                .pathParam("id", id)
+                .body(Map.of("reason", reason))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/servicedesk/users/{id}/block")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    private void unblock(String id, String reason, int expectedStatus) {
+        given()
+                .when()
+                .pathParam("id", id)
+                .body(Map.of("reason", reason))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/servicedesk/users/{id}/unblock")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    private void insertBlock(String userId, String institutionGuid) {
+        assertTrue(accountBlockRepository.block(new AccountBlock(userId, institutionGuid, "example.com", "Seed",
+                new AccountBlock.Actor("actor", "actor@example.com", "Actor"))));
     }
 
     private ServiceDeskUserSearchResult search(Map<String, String> queryParams) {

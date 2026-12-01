@@ -78,6 +78,20 @@ const nl: AppTranslation = {
         info: 'Je hebt het maximale aantal controlepogingen bereikt.',
         back: 'Ga naar eduid.nl',
     },
+    blocked: {
+        title: 'Toegang geblokkeerd',
+        info: '{{institution}} heeft je toegang tot {{serviceName}} en de andere diensten van {{institution}} geblokkeerd.',
+        infoNoInstitution:
+            'De instelling van {{serviceName}} heeft je toegang tot haar diensten geblokkeerd.',
+        unknown:
+            'Je toegang tot deze dienst is geblokkeerd door de instelling, of de login is verlopen.',
+        active: 'Je eduID zelf blijft actief, je kunt het blijven gebruiken voor de diensten van andere instellingen.',
+        contact:
+            'Heb je vragen over deze blokkade? Neem dan contact op met de servicedesk van {{institution}}.',
+        contactNoInstitution:
+            'Heb je vragen over deze blokkade? Neem dan contact op met de servicedesk van de instelling.',
+        back: 'Ga naar eduid.nl',
+    },
     rateLimited: {
         title: 'Maximale pogingen bereikt',
         info: 'Je hebt het maximale aantal pogingen bereikt en je account is voor 15 minuten geschorst.',
