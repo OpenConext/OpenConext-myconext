@@ -1,6 +1,6 @@
 import { format, register } from 'timeago.js';
-import nl from 'timeago.js/lib/lang/nl';
-import pt from 'timeago.js/lib/lang/pt_BR';
+import nl from 'timeago.js/esm/lang/nl';
+import pt from 'timeago.js/esm/lang/pt_BR';
 
 import I18n from '../locale/I18n';
 
