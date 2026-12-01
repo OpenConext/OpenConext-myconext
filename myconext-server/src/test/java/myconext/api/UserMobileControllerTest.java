@@ -288,6 +288,41 @@ public class UserMobileControllerTest extends AbstractMailBoxTest {
         assertFinalizeForbidden("/mobile/api/create-from-mobile-api/in-app", "h", hash);
     }
 
+    @Test
+    public void resendCodeMailMobileExpired() {
+        String hash = createEduIDV2("expired.resend@unit.org");
+        //Simulate the expired branch of verify_code_request, which removes the one-time code
+        User user = userRepository.findOneUserByEmail("expired.resend@unit.org");
+        user.setOneTimeLoginCode(null);
+        userRepository.save(user);
+
+        given()
+                .when()
+                .queryParam("hash", hash)
+                .get("/mobile/api/idp/v2/resend_code_request")
+                .then()
+                .statusCode(403);
+    }
+
+    @SneakyThrows
+    @Test
+    public void resendCodeMailMobileAfterRateLimit() {
+        String hash = createEduIDV2("ratelimited.resend@unit.org");
+        //Simulate the rate-limit branch of verify_code_request, which ends the one-time code
+        User user = userRepository.findOneUserByEmail("ratelimited.resend@unit.org");
+        user.endOneTimeLoginCode();
+        userRepository.save(user);
+        greenMail.purgeEmailFromAllMailboxes();
+
+        given()
+                .when()
+                .queryParam("hash", hash)
+                .get("/mobile/api/idp/v2/resend_code_request")
+                .then()
+                .statusCode(403);
+        assertEquals(0, greenMail.getReceivedMessages().length);
+    }
+
     private String createEduIDV2(String email) {
         CreateAccount createAccount = new CreateAccount(email, "Kasd", "Doe", "mobile.api.client_id");
         Map<String, Object> result = given()

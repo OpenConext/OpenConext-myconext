@@ -337,7 +337,7 @@ public class LoginController {
                                                 HttpServletResponse response,
                                                 String key,
                                                 String redirectUrl) throws IOException {
-        LOG.info(String.format("Create-from-institution-login called with key=%s, fallback redirectUrl=%s", key, redirectUrl));
+        LOG.info(String.format("Create-from-institution-login called with fallback redirectUrl=%s", redirectUrl));
         User user = userRepository.findUserByCreateFromInstitutionKey(key)
                 .orElseThrow(() -> new UserNotFoundException("User by createFromInstitutionKey not found"));
         //Mobile v2 accounts may only be finalized after the one-time code sent to the email is verified. The second

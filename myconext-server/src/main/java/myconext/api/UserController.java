@@ -619,8 +619,12 @@ public class UserController implements UserAuthentication {
 
     private ResponseEntity<Boolean> doResendCodeMail(User user) {
         OneTimeLoginCode oneTimeLoginCode = user.getOneTimeLoginCode();
+        //No fresh OneTimeLoginCode is issued here, as that would reset the brute-force delay for anyone holding the hash
         if (oneTimeLoginCode == null) {
             throw new ForbiddenException("No outstanding one-time login code for user: " + user.getEmail());
+        }
+        if (oneTimeLoginCode.getCode() == null) {
+            throw new ForbiddenException("OneTimeLoginCode ended due to rate limiting");
         }
         oneTimeLoginCode.checkResendRateLimit(resendRateLimiter.getMinIntervalMillis());
         oneTimeLoginCode.isCodeAlmostExpired();
