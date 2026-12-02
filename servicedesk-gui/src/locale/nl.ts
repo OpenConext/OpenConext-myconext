@@ -156,7 +156,7 @@ const nl = {
             service: 'Dienst',
         },
         events: {
-            ACCOUNT_CREATED: 'Account aangemaakt via {{institution}}',
+            ACCOUNT_CREATED: 'Account aangemaakt',
             NAME_UPDATED: 'Naam gewijzigd naar {{name}}',
             LANGUAGE_CHANGED: 'Taal gewijzigd naar {{language}}',
             EMAIL_CHANGED: 'E-mailadres gewijzigd naar {{email}}',

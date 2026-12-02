@@ -170,7 +170,7 @@ const en: AppTranslation = {
         showMore: 'Show more',
         all: 'All activity',
         events: {
-            ACCOUNT_CREATED: 'Account created via {{institution}}',
+            ACCOUNT_CREATED: 'Account created',
             NAME_UPDATED: 'Name changed to {{name}}',
             LANGUAGE_CHANGED: 'Language changed to {{language}}',
             EMAIL_CHANGED: 'Email address changed to {{email}}',
