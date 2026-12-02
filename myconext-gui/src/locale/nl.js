@@ -525,6 +525,7 @@ const nl = {
     "Back": "/security",
     "PasswordDisclaimer": "Kies een wachtwoord van minimaal 8 karakters, met een maximum van 128 karakters.",
     "PasswordTooLong": "Je wachtwoord is te lang. Gebruik maximaal 128 karakters.",
+    "PasswordTooWeak": "Dit wachtwoord is te vaak gebruikt of makkelijk te raden. Kies een ander wachtwoord.",
     "InvalidCurrentPassword": "Je huidige wachtwoord is niet correct.",
     "PasswordResetHashExpired": "De code om je wachtwoord in te stellen is verlopen. ",
     "ForgotPassword": "Ik ben mijn wachtwoord vergeten",

@@ -567,6 +567,8 @@ const nl: AppTranslation = {
                 mismatch: 'De wachtwoorden komen niet overeen.',
                 tooLong:
                     'Je wachtwoord is te lang. Gebruik maximaal 128 karakters.',
+                tooWeak:
+                    'Dit wachtwoord is te vaak gebruikt of makkelijk te raden. Kies een ander wachtwoord.',
                 expired: 'De code om je wachtwoord in te stellen is verlopen.',
                 expiredAction: 'Stuur een nieuwe code',
                 save: 'Wachtwoord opslaan',

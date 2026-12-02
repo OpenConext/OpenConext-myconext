@@ -568,6 +568,8 @@ const pt: AppTranslation = {
                 mismatch: 'The passwords do not match.',
                 tooLong:
                     'Your password is too long. Please use a maximum of 128 characters.',
+                tooWeak:
+                    'Esta palavra-passe é demasiado comum ou fácil de adivinhar. Escolha outra palavra-passe.',
                 expired: 'Your password code has expired.',
                 expiredAction: 'Send a new code',
                 save: 'Save password',

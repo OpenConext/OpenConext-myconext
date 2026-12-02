@@ -74,6 +74,7 @@ export const PasswordDialog = ({
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [tooLong, setTooLong] = useState(false);
+    const [tooWeak, setTooWeak] = useState(false);
 
     const config = useConfigStore((state) => state.config);
     const { data: outstanding } = useQuery({
@@ -159,6 +160,8 @@ export const PasswordDialog = ({
         onError: (error) => {
             if (error instanceof Response && error.status === 413) {
                 setTooLong(true);
+            } else if (error instanceof Response && error.status === 422) {
+                setTooWeak(true);
             } else {
                 setStep('expired');
             }
@@ -354,6 +357,7 @@ export const PasswordDialog = ({
                                     onChange={(e) => {
                                         setNewPassword(e.target.value);
                                         setTooLong(false);
+                                        setTooWeak(false);
                                     }}
                                 />
                             </Field>
@@ -385,6 +389,11 @@ export const PasswordDialog = ({
                             {(tooLong || length > MAX_PASSWORD_LENGTH) && (
                                 <FieldError>
                                     {I18n.t('security.password.flow.tooLong')}
+                                </FieldError>
+                            )}
+                            {tooWeak && (
+                                <FieldError>
+                                    {I18n.t('security.password.flow.tooWeak')}
                                 </FieldError>
                             )}
                         </FieldGroup>
