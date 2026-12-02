@@ -1,7 +1,7 @@
+import { waitForCode } from '@myconext/shared-gui/e2e';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './support/fixtures';
-import { waitForCode } from '@myconext/shared-gui/e2e';
 
 // Saving a password continues on the login domain (account-gui), that sets the
 // login preference and redirects back. That domain is not part of this stack.
@@ -40,6 +40,30 @@ test('change the password', async ({ page, request, user }) => {
     await page.getByTestId('password-save').click();
 
     await expect.poll(() => requests.join()).toContain('login-preference');
+});
+
+test('a common password is rejected and cleared', async ({
+    page,
+    request,
+    user,
+}) => {
+    const requests = await stubLoginDomain(page);
+    await page.goto('/security');
+    await page.getByTestId('security-password-change').click();
+    await confirmWithCode(page, request, user.email);
+
+    const newPassword = page.getByTestId('password-new');
+    const confirmPassword = page.getByTestId('password-confirm-new');
+    // on the common-password list of the server, which answers with a 422
+    await newPassword.fill('password');
+    await confirmPassword.fill('password');
+    await page.getByTestId('password-save').click();
+
+    await expect(page.getByTestId('password-too-weak')).toBeVisible();
+    await expect(newPassword).toHaveValue('');
+    await expect(confirmPassword).toHaveValue('');
+    await expect(newPassword).toBeFocused();
+    expect(requests).toHaveLength(0);
 });
 
 test('remove the password and add it again', async ({

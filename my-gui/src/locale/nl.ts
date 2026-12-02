@@ -564,6 +564,8 @@ const nl: AppTranslation = {
                     'Kies een wachtwoord van minimaal 8 karakters, met een maximum van 128 karakters.',
                 newPassword: 'Nieuw wachtwoord',
                 confirmPassword: 'Bevestig nieuw wachtwoord',
+                showPassword: 'Toon wachtwoord',
+                hidePassword: 'Verberg wachtwoord',
                 mismatch: 'De wachtwoorden komen niet overeen.',
                 tooLong:
                     'Je wachtwoord is te lang. Gebruik maximaal 128 karakters.',

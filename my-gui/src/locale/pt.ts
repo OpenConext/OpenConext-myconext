@@ -565,6 +565,8 @@ const pt: AppTranslation = {
                     'Choose a password of at least 8 characters, up to a maximum of 128 characters.',
                 newPassword: 'New password',
                 confirmPassword: 'Confirm new password',
+                showPassword: 'Mostrar palavra-passe',
+                hidePassword: 'Ocultar palavra-passe',
                 mismatch: 'The passwords do not match.',
                 tooLong:
                     'Your password is too long. Please use a maximum of 128 characters.',

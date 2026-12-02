@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { toast } from 'sonner';
@@ -17,7 +17,6 @@ import {
     FieldError,
     FieldGroup,
     FieldLabel,
-    Input,
     Spinner,
 } from '@surfnet/curve-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -43,6 +42,7 @@ import { useConfigStore } from '../store/config';
 import { setUser } from '../store/me';
 import { CodeResend } from './CodeResend';
 import './PasswordDialog.scss';
+import { PasswordInput } from './PasswordInput';
 
 type PasswordDialogProps = {
     user: User;
@@ -75,6 +75,7 @@ export const PasswordDialog = ({
     const [confirmPassword, setConfirmPassword] = useState('');
     const [tooLong, setTooLong] = useState(false);
     const [tooWeak, setTooWeak] = useState(false);
+    const newPasswordRef = useRef<HTMLInputElement>(null);
 
     const config = useConfigStore((state) => state.config);
     const { data: outstanding } = useQuery({
@@ -158,10 +159,16 @@ export const PasswordDialog = ({
                 `${accountBaseUrl}/register/login-preference/${token}`,
             ),
         onError: (error) => {
-            if (error instanceof Response && error.status === 413) {
-                setTooLong(true);
-            } else if (error instanceof Response && error.status === 422) {
-                setTooWeak(true);
+            const rejected =
+                error instanceof Response &&
+                (error.status === 413 || error.status === 422);
+            if (rejected) {
+                // the rejected password must be chosen again, the error stays until the user types
+                setTooLong(error.status === 413);
+                setTooWeak(error.status === 422);
+                setNewPassword('');
+                setConfirmPassword('');
+                newPasswordRef.current?.focus();
             } else {
                 setStep('expired');
             }
@@ -212,7 +219,11 @@ export const PasswordDialog = ({
     );
 
     return (
-        <Dialog open disablePointerDismissal onOpenChange={(open) => !open && onClose()}>
+        <Dialog
+            open
+            disablePointerDismissal
+            onOpenChange={(open) => !open && onClose()}
+        >
             <DialogContent>
                 {(step === 'confirm' || step === 'outstanding') && (
                     <>
@@ -346,12 +357,11 @@ export const PasswordDialog = ({
                                         'security.password.flow.newPassword',
                                     )}
                                 </FieldLabel>
-                                <Input
+                                <PasswordInput
+                                    ref={newPasswordRef}
                                     id="newPassword"
                                     data-testid="password-new"
-                                    type="password"
                                     autoComplete="new-password"
-                                    spellCheck={false}
                                     autoFocus
                                     value={newPassword}
                                     onChange={(e) => {
@@ -367,12 +377,10 @@ export const PasswordDialog = ({
                                         'security.password.flow.confirmPassword',
                                     )}
                                 </FieldLabel>
-                                <Input
+                                <PasswordInput
                                     id="confirmPassword"
                                     data-testid="password-confirm-new"
-                                    type="password"
                                     autoComplete="new-password"
-                                    spellCheck={false}
                                     value={confirmPassword}
                                     onChange={(e) =>
                                         setConfirmPassword(e.target.value)
@@ -392,7 +400,7 @@ export const PasswordDialog = ({
                                 </FieldError>
                             )}
                             {tooWeak && (
-                                <FieldError>
+                                <FieldError data-testid="password-too-weak">
                                     {I18n.t('security.password.flow.tooWeak')}
                                 </FieldError>
                             )}
