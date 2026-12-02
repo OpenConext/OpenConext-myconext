@@ -525,6 +525,7 @@ const en = {
     "Back": "/security",
     "PasswordDisclaimer": "Choose a password of at least 8 characters, up to a maximum of 128 characters.",
     "PasswordTooLong": "Your password is too long. Please use a maximum of 128 characters.",
+    "PasswordTooWeak": "This password is too common or easy to guess. Please choose a different password.",
     "InvalidCurrentPassword": "Your current password is invalid.",
     "PasswordResetHashExpired": "Your password code has expired. ",
     "ForgotPassword": "I forgot my password",

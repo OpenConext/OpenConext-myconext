@@ -18,8 +18,10 @@
     let hash;
     let allowedNext = false;
     let passwordTooLongError = false;
+    let passwordTooWeakError = false;
 
     $: passwordTooLongError = passwordTooLong(newPassword);
+    $: newPassword, (passwordTooWeakError = false);
     $: allowedNext = validPassword(newPassword) && newPassword === confirmPassword && !passwordResetHashExpired;
 
     onMount(() => {
@@ -48,6 +50,8 @@
                 .catch(e => {
                     if (e.status === 413) {
                         passwordTooLongError = true;
+                    } else if (e.status === 422) {
+                        passwordTooWeakError = true;
                     } else {
                         passwordResetHashExpired = true;
                     }
@@ -173,6 +177,11 @@
             {#if passwordTooLongError}
                 <div class="error-container">
                     <span class="error">{I18n.t("Password.PasswordTooLong")}</span>
+                </div>
+            {/if}
+            {#if passwordTooWeakError}
+                <div class="error-container">
+                    <span class="error">{I18n.t("Password.PasswordTooWeak")}</span>
                 </div>
             {/if}
 

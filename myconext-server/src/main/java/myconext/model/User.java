@@ -189,7 +189,8 @@ public class User implements Serializable, UserDetails {
                     PasswordStrength.MAX_PASSWORD_LENGTH + " characters");
         }
         if (!passwordStrength.strongEnough(password)) {
-            throw new WeakPasswordException("Weak password, does not comply with deny-list or common-passwords");
+            throw new WeakPasswordException("Weak password: minimum length is " +
+                    PasswordStrength.MIN_PASSWORD_LENGTH + " characters and it must not contain a denied word or be a common password");
         }
         this.password = encoder.encode(password);
         this.passwordUpdatedAt = System.currentTimeMillis();

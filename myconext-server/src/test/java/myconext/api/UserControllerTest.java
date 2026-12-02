@@ -955,6 +955,19 @@ public class UserControllerTest extends AbstractMailBoxTest {
     }
 
     @Test
+    public void updateUserCommonPassword() {
+        User user = userRepository.findOneUserByEmail("jdoe@example.com");
+        passwordResetHashRepository.save(new PasswordResetHash(user, "hash"));
+        given()
+                .when()
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .body(new UpdateUserSecurityRequest("Wachtwoord1", "hash"))
+                .put("/myconext/api/sp/update-password")
+                .then()
+                .statusCode(422);
+    }
+
+    @Test
     public void updateUserPasswordTooLong() {
         User user = userRepository.findOneUserByEmail("jdoe@example.com");
         passwordResetHashRepository.save(new PasswordResetHash(user, "hash"));

@@ -56,7 +56,7 @@ public class PasswordStrength {
 
     //OWASP ASVS V6.2.11: block passwords containing a context-specific word
     private boolean containsDeniedWord(String password) {
-        String normalizedPassword = password.toLowerCase();
+        String normalizedPassword = password.toLowerCase(Locale.ROOT);
         return deniedWords.stream().anyMatch(normalizedPassword::contains);
     }
 
