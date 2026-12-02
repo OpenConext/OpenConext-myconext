@@ -35,6 +35,10 @@ const nl: AppTranslation = {
         imageAlt: 'Telefoon',
         more: 'Meer over eduID',
     },
+    notFound: {
+        title: 'Pagina niet gevonden',
+        imageAlt: 'Illustratie pagina niet gevonden',
+    },
     login: {
         title: 'Inloggen met {{productName}}',
         email: 'E-mailadres',

@@ -35,6 +35,10 @@ const pt: AppTranslation = {
         imageAlt: 'Phone',
         more: 'Learn more about eduID',
     },
+    notFound: {
+        title: 'Page not found',
+        imageAlt: 'Page not found illustration',
+    },
     login: {
         title: 'Log in with {{productName}}',
         email: 'Email address',
