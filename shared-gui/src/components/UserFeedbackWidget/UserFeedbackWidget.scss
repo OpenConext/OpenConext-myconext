@@ -57,18 +57,7 @@
     &__options {
         gap: 10px;
         font-size: 14px;
-        color: #2a2a2a;
-    }
-
-    .disclaimer,
-    .help {
-        font-size: 13px;
-        color: #4b4b4b;
-    }
-
-    .help .title {
-        font-size: 14px;
-        margin-bottom: 4px;
+        color: var(--foreground);
     }
 }
 
@@ -246,9 +235,23 @@ body.feedback-capture .user-feedback-widget {
     visibility: hidden !important;
 }
 
+// The dialog is portaled outside .user-feedback-widget, so its content
+// must be styled from the dialog's own class.
 .feedback-preview-dialog {
     @media (min-width: 1200px) {
         max-width: 1024px;
+    }
+
+    .disclaimer,
+    .help {
+        font-size: 14px;
+        color: var(--muted-foreground);
+    }
+
+    .help .title {
+        font-size: 14px;
+        margin-bottom: 4px;
+        color: var(--foreground);
     }
 }
 
