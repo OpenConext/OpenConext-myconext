@@ -11,6 +11,10 @@ const pt: AppTranslation = {
         nl: 'Dutch',
         pt: 'Portuguese',
     },
+    theme: {
+        darkMode: 'Dark mode',
+        lightMode: 'Light mode',
+    },
     common: {
         loading: 'Loading...',
     },

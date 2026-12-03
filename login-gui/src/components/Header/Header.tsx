@@ -1,7 +1,12 @@
 import { useState } from 'react';
 
 import { OverridableComponent } from '@myconext/shared-gui';
-import { CaretDownIcon, GlobeIcon } from '@phosphor-icons/react';
+import {
+    CaretDownIcon,
+    GlobeIcon,
+    MoonIcon,
+    SunIcon,
+} from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import {
     Button,
@@ -15,6 +20,7 @@ import {
 import { configQueryOptions } from '../../api';
 import logo from '../../assets/logo-surf.svg';
 import I18n, { AVAILABLE_LANGUAGES, switchLocale } from '../../locale/I18n';
+import { useAppStore } from '../../store/store';
 import styles from './Header.module.scss';
 
 type Language = (typeof AVAILABLE_LANGUAGES)[number];
@@ -24,6 +30,8 @@ const isLanguage = (value: unknown): value is Language =>
 
 export const Header = () => {
     const [language, setLanguage] = useState<Language>(I18n.locale);
+    const dark = useAppStore((state) => state.dark);
+    const toggleDark = useAppStore((state) => state.toggleDark);
     const { data: config } = useQuery(configQueryOptions);
     const languages = AVAILABLE_LANGUAGES.filter((lang) =>
         (config?.supportedLanguages ?? '').split(',').includes(lang),
@@ -39,6 +47,15 @@ export const Header = () => {
     return (
         <header className={styles.header} data-testid="app-header">
             <div className={styles.language} data-testid="language-selector">
+                <Button
+                    aria-label={I18n.t(
+                        dark ? 'theme.lightMode' : 'theme.darkMode',
+                    )}
+                    data-testid="dark-mode-toggle"
+                    onClick={toggleDark}
+                >
+                    {dark ? <SunIcon aria-hidden /> : <MoonIcon aria-hidden />}
+                </Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
