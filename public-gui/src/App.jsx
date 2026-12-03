@@ -21,13 +21,32 @@ function App() {
     const currentLocation = useLocation();
 
     useEffect(() => {
-        const host = window.location.host;//test.eduid.nl
-        useAppStore.setState(() => ({
-            config: {
-                accountBaseUrl: `https://login.${host}`,
-                myconextBaseUrl: `https://mijn.${host}`
-            }
-        }))
+        // keep the old config as fallback
+        fetch("/config")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`GET /config failed: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(config => {
+                useAppStore.setState(() => ({
+                    config: {
+                        accountBaseUrl: config.accountBaseUrl,
+                        myconextBaseUrl: config.myconextBaseUrl
+                    }
+                }));
+            })
+            .catch(error => {
+                console.error("Unable to load config, falling back to host derived URLs", error);
+                const host = window.location.host;//test.eduid.nl
+                useAppStore.setState(() => ({
+                    config: {
+                        accountBaseUrl: `https://login.${host}`,
+                        myconextBaseUrl: `https://mijn.${host}`
+                    }
+                }));
+            });
     }, []);
 
     return (
