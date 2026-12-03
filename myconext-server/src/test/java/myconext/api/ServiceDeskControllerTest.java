@@ -2,6 +2,7 @@ package myconext.api;
 
 import io.restassured.response.ValidatableResponse;
 import myconext.AbstractIntegrationTest;
+import myconext.activity.ActivityContext;
 import myconext.invite.Invite;
 import myconext.invite.MockInvite;
 import myconext.model.Activity;
@@ -101,6 +102,10 @@ class ServiceDeskControllerTest
         User user = userRepository.findOneUserByEmail("mdoe@example.com");
         assertNull(user.getControlCode());
         assertTrue(user.getExternalLinkedAccounts().isEmpty());
+        Activity activity = user.allActivities().getFirst();
+        assertEquals(ActivityEvent.CONTROL_CODE_REJECTED, activity.getEvent());
+        assertNotNull(activity.getContext().get(ActivityContext.NAME));
+        assertNotNull(activity.getContext().get(ActivityContext.ACTOR));
         //The control code is no longer valid
         reject("12345", "mdoe", 404);
     }

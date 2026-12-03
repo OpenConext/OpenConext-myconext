@@ -200,6 +200,8 @@ const nl = {
             CONTROL_CODE_CREATED:
                 'Controlecode voor de servicedesk aangevraagd',
             CONTROL_CODE_DELETED: 'Controlecode voor de servicedesk verwijderd',
+            CONTROL_CODE_REJECTED:
+                'Controlecode afgekeurd door {{name}}{{you}}',
             SERVICE_REMOVED: 'Inloggegevens van {{service}} verwijderd',
             TOKENS_REMOVED: 'Toegang van een dienst ingetrokken',
             BLOCKED_ACCOUNT: 'Geblokkeerd door {{name}}{{you}}',
@@ -311,6 +313,21 @@ const nl = {
         info: 'De persoon ziet vanaf nu in Mijn eduID een vinkje voor de persoonsgegevens.',
         viewEduId: 'eduID bekijken',
         restart: 'Nieuwe controle starten',
+    },
+    rejectIdentity: {
+        title: 'Identiteit afkeuren?',
+        question:
+            'Weet je zeker dat je de identiteit van {{name}} wilt afkeuren? Dit kan niet ongedaan worden gemaakt.',
+        info: {
+            code: 'De controlecode wordt direct ongeldig.',
+            unverified: 'De identiteit wordt niet bevestigd in de eduID.',
+            retry: 'Om het opnieuw te proberen moet deze persoon in eduID een nieuwe controlecode aanvragen.',
+            notice: 'Deze persoon krijgt geen automatisch bericht over deze afkeuring.',
+            activity:
+                'De afkeuring wordt met jouw naam vastgelegd in de activiteiten van de eduID.',
+        },
+        cancel: 'Annuleren',
+        confirm: 'Afkeuren',
     },
     rejection: {
         header: 'De identiteit kon niet worden bevestigd',

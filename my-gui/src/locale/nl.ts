@@ -202,6 +202,7 @@ const nl: AppTranslation = {
             CONTROL_CODE_CREATED:
                 'Controlecode voor de servicedesk aangevraagd',
             CONTROL_CODE_DELETED: 'Controlecode voor de servicedesk verwijderd',
+            CONTROL_CODE_REJECTED: 'Controlecode afgekeurd door de servicedesk',
             SERVICE_REMOVED: 'Inloggegevens van {{service}} verwijderd',
             TOKENS_REMOVED: 'Toegang van een dienst ingetrokken',
             SERVICE_FIRST_LOGIN: 'Eerste keer ingelogd bij {{service}}',

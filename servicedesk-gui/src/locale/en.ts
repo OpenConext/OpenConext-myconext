@@ -197,6 +197,8 @@ const en = {
             IDENTITY_REMOVED: 'Verified identity from {{institution}} removed',
             CONTROL_CODE_CREATED: 'Service desk control code requested',
             CONTROL_CODE_DELETED: 'Service desk control code removed',
+            CONTROL_CODE_REJECTED:
+                'Verification code rejected by {{name}}{{you}}',
             SERVICE_REMOVED: 'Login details of {{service}} removed',
             TOKENS_REMOVED: 'Access of a service revoked',
             BLOCKED_ACCOUNT: 'Blocked by {{name}}{{you}}',
@@ -308,6 +310,21 @@ const en = {
         info: 'From now on, the person will see a check mark in front of the personal data in My eduID.',
         viewEduId: 'View eduID',
         restart: 'Start a new check',
+    },
+    rejectIdentity: {
+        title: 'Reject identity?',
+        question:
+            'Are you sure you want to reject the identity of {{name}}? This cannot be undone.',
+        info: {
+            code: 'The verification code becomes invalid immediately.',
+            unverified: 'The identity is not confirmed in the eduID.',
+            retry: 'To try again, this person has to request a new verification code in eduID.',
+            notice: 'This person will not receive an automatic message about this rejection.',
+            activity:
+                'The rejection is recorded, with your name, in the activity of the eduID.',
+        },
+        cancel: 'Cancel',
+        confirm: 'Reject',
     },
     rejection: {
         header: 'The identity could not be confirmed',

@@ -25,6 +25,7 @@ const TYPES: Record<string, ActivityType> = {
     IDENTITY_REMOVED: 'institution',
     CONTROL_CODE_CREATED: 'institution',
     CONTROL_CODE_DELETED: 'institution',
+    CONTROL_CODE_REJECTED: 'institution',
     SERVICE_REMOVED: 'service',
     TOKENS_REMOVED: 'service',
     BLOCKED_ACCOUNT: 'account',

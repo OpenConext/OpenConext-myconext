@@ -201,6 +201,7 @@ const pt: AppTranslation = {
             IDENTITY_REMOVED: 'Verified identity from {{institution}} removed',
             CONTROL_CODE_CREATED: 'Service desk control code requested',
             CONTROL_CODE_DELETED: 'Service desk control code removed',
+            CONTROL_CODE_REJECTED: 'Service desk control code rejected',
             SERVICE_REMOVED: 'Login details of {{service}} removed',
             TOKENS_REMOVED: 'Access of a service revoked',
             SERVICE_FIRST_LOGIN: 'First login at {{service}}',

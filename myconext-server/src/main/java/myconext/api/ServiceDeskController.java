@@ -348,7 +348,7 @@ public class ServiceDeskController {
         }
 
         user.setControlCode(null);
-        user.addActivity(ActivityEvent.CONTROL_CODE_DELETED,
+        user.addActivity(ActivityEvent.CONTROL_CODE_REJECTED,
                 ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()));
         userRepository.save(user);
 

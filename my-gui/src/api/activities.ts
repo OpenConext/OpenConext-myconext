@@ -21,6 +21,7 @@ export type ActivityEvent =
     | 'IDENTITY_REMOVED'
     | 'CONTROL_CODE_CREATED'
     | 'CONTROL_CODE_DELETED'
+    | 'CONTROL_CODE_REJECTED'
     | 'SERVICE_REMOVED'
     | 'TOKENS_REMOVED'
     // never recorded by the server, derived on the client from the user data

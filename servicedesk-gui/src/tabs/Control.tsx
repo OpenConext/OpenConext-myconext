@@ -10,6 +10,7 @@ import {
     rejectUserControlCode,
     validateDate,
 } from '../api';
+import { RejectIdentityDialog } from '../components/RejectIdentityDialog';
 import CalendarIcon from '../icons/calendar-alt.svg';
 import I18n from '../locale/I18n';
 import { useAppStore } from '../stores/AppStore';
@@ -37,6 +38,7 @@ const Control = ({ proceed, rejected }: ControlProps) => {
     const controlCode = useAppStore((state) => state.controlCode);
     const [validDayOfBirth, setValidDayOfBirth] = useState(true);
     const [loading, setLoading] = useState(false);
+    const [confirmReject, setConfirmReject] = useState(false);
     const [confirmations, setConfirmations] = useState<boolean[]>(
         Array(5).fill(false),
     );
@@ -115,6 +117,7 @@ const Control = ({ proceed, rejected }: ControlProps) => {
     };
 
     const doRejectUserControlCode = () => {
+        setConfirmReject(false);
         const { code, userUid } = controlCode;
         return finish(
             () => rejectUserControlCode(code ?? '', userUid ?? ''),
@@ -239,7 +242,7 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                     size="lg"
                     className="identity-check__button"
                     disabled={loading}
-                    onClick={() => void doRejectUserControlCode()}
+                    onClick={() => setConfirmReject(true)}
                 >
                     {I18n.t('control.reject')}
                 </Button>
@@ -258,6 +261,14 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                     {I18n.t('control.proceed')}
                 </Button>
             </div>
+
+            {confirmReject && (
+                <RejectIdentityDialog
+                    name={`${controlCode.firstName} ${controlCode.lastName}`}
+                    onConfirm={() => void doRejectUserControlCode()}
+                    onClose={() => setConfirmReject(false)}
+                />
+            )}
         </div>
     );
 };

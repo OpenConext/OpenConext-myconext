@@ -15,6 +15,7 @@ An IdP for OpenConext. A user can create and manage his own identity. Authentica
 	- [Account-GUI](#account-gui-idp)
 	- [MyConext-GUI](#myconext-gui-sp)
 	- [Servicedesk-GUI](#servicedesk-gui-sp)
+	- [Service desk seed data](#service-desk-seed-data)
 	- [Public-GUI](#public-gui-content-website)
 	- [Build](#build)
 	- [Mail](#mail)
@@ -136,6 +137,45 @@ yarn dev
 ```
 
 Browse to the [application homepage](http://localhost:3003/).
+
+### Service desk seed data
+
+The integration test `ServiceDeskControllerTest#searchUsersSeedUserTab` seeds the local database with users for the
+service desk: linked, verified and blocked accounts, various MFA methods, roles and control codes.
+
+**Warning:** the tests use the same database as your local application (`surf_id_test`) and replace the users in it.
+
+With MongoDB running (see [Database and Maipit](#database-and-maipit)), seed from the root of the project:
+
+```shell
+mvn test -pl myconext-server -am -Dtest='ServiceDeskControllerTest#searchUsersSeedUserTab' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+Then start the server with the `servicedesk` profile, so the roles of the seeded users are read from
+[servicedesk_roles.json](myconext-server/src/main/resources/invite/servicedesk_roles.json). Add the `test` profile to be
+logged in as the service desk member Mary Doe without an IdP:
+
+```shell
+cd myconext-server
+mvn spring-boot:run -Dspring-boot.run.profiles=test,servicedesk
+```
+
+Start the [Servicedesk-GUI](#servicedesk-gui-sp) and browse to the [identity check](http://localhost:3003/identity-check).
+
+#### Control codes
+
+| Control code | User         | uid    | Date of birth | Role(s) in Invite  |
+|--------------|--------------|--------|---------------|--------------------|
+| `100025`     | Zoe Willems  | seed25 | 11 Mar 1987   | Guests             |
+| `100026`     | Aron Maas    | seed26 | 11 Mar 1987   | Researchers, Wiki  |
+| `100027`     | Bo Prins     | seed27 | 11 Mar 1987   | External examiners |
+| `100028`     | Cas Koster   | seed28 | 11 Mar 1987   | none               |
+| `100029`     | Dex Huisman  | seed29 | 11 Mar 1987   | none               |
+
+- For the last 6 characters of the ID document any 6 letters or digits will do.
+- A control code can only be used once: confirming or rejecting the identity removes it. Seed again to get it back.
+- Control codes expire: the server removes codes older than 14 days.
+- After rejecting an identity, the button to view the eduID is only shown for users with a role (`100025` - `100027`).
 
 ### Public-GUI (Content website)
 
