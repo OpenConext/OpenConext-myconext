@@ -3,8 +3,8 @@ package myconext.model;
 import java.util.List;
 
 /**
- * The filters of the service desk user overview. Empty or null filters are ignored. The values within a filter are
- * combined with OR, the filters with AND
+ * The filters of the service desk user overview. Empty or null filters are ignored. A user must match all filters
+ * and all the values within a filter (logical AND)
  *
  * @param query        the name, email address, uid (global eduID) or eduID targeted to the institution, every word
  *                     must match

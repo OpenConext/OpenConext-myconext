@@ -7,6 +7,7 @@ import {
     CheckCircleIcon,
     DeviceMobileSpeakerIcon,
     KeyIcon,
+    ListMagnifyingGlassIcon,
     MagnifyingGlassIcon,
     PasswordIcon,
     ProhibitIcon,
@@ -22,6 +23,12 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
+    Empty,
+    EmptyContent,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
     InputGroup,
     InputGroupAddon,
     InputGroupInput,
@@ -98,6 +105,14 @@ const affiliationOptionLabel = (option: string) =>
     option === NOT_LINKED
         ? I18n.t('users.notLinked')
         : affiliationLabel(option);
+
+// a user can't both be not linked and have an affiliation, so the latest choice replaces the other
+const exclusiveAffiliations = (selected: string[]) => {
+    const latest = selected[selected.length - 1];
+    return latest === NOT_LINKED
+        ? [NOT_LINKED]
+        : selected.filter((affiliation) => affiliation !== NOT_LINKED);
+};
 
 // staff and employee, with or without a scope, have the same label
 const affiliationLabels = (affiliations: string[]) => [
@@ -231,7 +246,10 @@ export const Users = () => {
         setPage(0);
     };
 
+    // clears the search field as well as the filters
     const clearFilters = () => {
+        setSearchText('');
+        setQuery('');
         setMfa([]);
         setAffiliation([]);
         setRole([]);
@@ -341,7 +359,11 @@ export const Users = () => {
                         options={AFFILIATIONS}
                         selected={affiliation}
                         optionLabel={affiliationOptionLabel}
-                        onChange={changeFilter(setAffiliation)}
+                        onChange={(selected) =>
+                            changeFilter(setAffiliation)(
+                                exclusiveAffiliations(selected),
+                            )
+                        }
                     />
                     <FilterMenu
                         label={I18n.t('users.roleFilter')}
@@ -566,12 +588,42 @@ export const Users = () => {
                                 </TableRow>
                             ))}
                             {result && result.users.length === 0 && (
-                                <TableRow>
+                                <TableRow className="users__zero-row">
                                     <TableCell
                                         colSpan={6}
-                                        className="users__empty"
+                                        className="users__zero-cell"
                                     >
-                                        {I18n.t('users.empty')}
+                                        <Empty className="users__zero-state">
+                                            <EmptyHeader>
+                                                <EmptyMedia variant="icon">
+                                                    <ListMagnifyingGlassIcon />
+                                                </EmptyMedia>
+                                                <EmptyTitle>
+                                                    {I18n.t('users.empty')}
+                                                </EmptyTitle>
+                                                <EmptyDescription>
+                                                    {I18n.t(
+                                                        'users.emptyDescription',
+                                                    )}
+                                                </EmptyDescription>
+                                            </EmptyHeader>
+                                            {activeFilters.length === 0 &&
+                                                query !== '' && (
+                                                    <EmptyContent>
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={
+                                                                clearFilters
+                                                            }
+                                                        >
+                                                            {I18n.t(
+                                                                'users.clearFilters',
+                                                            )}
+                                                            <XCircleIcon />
+                                                        </Button>
+                                                    </EmptyContent>
+                                                )}
+                                        </Empty>
                                     </TableCell>
                                 </TableRow>
                             )}

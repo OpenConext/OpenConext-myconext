@@ -1,12 +1,10 @@
-import { Field, FieldLabel, Textarea } from '@surfnet/curve-react';
+import { Field, FieldLabel, Input } from '@surfnet/curve-react';
 
 import { MAX_BLOCK_REASON_LENGTH } from '../api';
 
 type BlockReasonFieldProps = {
     id: string;
     label: string;
-    placeholder?: string;
-    optional?: boolean;
     value: string;
     onChange: (value: string) => void;
 };
@@ -14,19 +12,16 @@ type BlockReasonFieldProps = {
 export const BlockReasonField = ({
     id,
     label,
-    placeholder,
-    optional,
     value,
     onChange,
 }: BlockReasonFieldProps) => (
-    <Field className="block-user__reason" optional={optional}>
+    <Field className="block-user__reason">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Textarea
+        <Input
             id={id}
             value={value}
-            placeholder={placeholder}
             maxLength={MAX_BLOCK_REASON_LENGTH}
-            rows={3}
+            autoComplete="off"
             onChange={(event) => onChange(event.target.value)}
         />
     </Field>

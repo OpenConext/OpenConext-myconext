@@ -46,28 +46,32 @@ export const BlockUserDialog = ({
                         <ProhibitIcon />
                     </AlertDialogMedia>
                     <div className="block-user__text">
-                        <AlertDialogTitle>
-                            {I18n.t('blockUser.title')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {I18n.t('blockUser.question', params)}
-                        </AlertDialogDescription>
-                        <ul>
-                            {[
-                                'institution',
-                                'active',
-                                'indefinite',
-                                'notice',
-                            ].map((key) => (
-                                <li key={key}>
-                                    {I18n.t(`blockUser.info.${key}`, params)}
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="block-user__intro">
+                            <AlertDialogTitle>
+                                {I18n.t('blockUser.title')}
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {I18n.t('blockUser.question', params)}
+                            </AlertDialogDescription>
+                            <ul>
+                                {[
+                                    'institution',
+                                    'active',
+                                    'indefinite',
+                                    'notice',
+                                ].map((key) => (
+                                    <li key={key}>
+                                        {I18n.t(
+                                            `blockUser.info.${key}`,
+                                            params,
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                         <BlockReasonField
                             id="block-reason"
                             label={I18n.t('blockUser.reason')}
-                            placeholder={I18n.t('blockUser.reasonPlaceholder')}
                             value={reason}
                             onChange={setReason}
                         />

@@ -35,6 +35,7 @@
 
     &__active-label {
         font-weight: var(--font-weight-medium);
+        font-size: 14px;
     }
 
     &__active-filter {
@@ -42,7 +43,6 @@
         height: auto;
         max-width: 100%;
         padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
-        font-size: var(--text-sm-font-size);
 
         > span {
             overflow: hidden;
@@ -175,6 +175,27 @@
     &__empty {
         color: var(--muted-foreground);
         text-align: center;
+    }
+
+    &__zero-row:hover {
+        background-color: transparent;
+    }
+
+    &__zero-cell {
+        white-space: normal;
+    }
+
+    // the table already has a border
+    &__zero-state {
+        border: 0;
+
+        [data-slot='empty-title'] {
+            font-size: var(--text-lg-font-size);
+        }
+
+        [data-slot='empty-description'] {
+            font-size: var(--text-sm-font-size);
+        }
     }
 
     &__pagination {

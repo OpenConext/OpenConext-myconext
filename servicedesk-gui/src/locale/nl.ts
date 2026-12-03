@@ -121,6 +121,8 @@ const nl = {
         morePages: 'Meer pagina’s',
         summary: '{{from}} t/m {{to}} van de {{total}} gebruikers',
         empty: 'Geen gebruikers gevonden',
+        emptyDescription:
+            'Voor deze zoekopdracht zijn er geen resultaten gevonden.',
         error: 'De gebruikers konden niet worden opgehaald',
     },
     userDetail: {
@@ -215,36 +217,29 @@ const nl = {
         servicedesk: 'Servicedesk',
     },
     blockUser: {
-        title: 'Gebruiker blokkeren?',
+        title: 'Toegang blokkeren?',
         question:
             'Weet je zeker dat je de toegang van het eduID van {{name}} bij {{institution}} wilt blokkeren?',
         info: {
             institution:
-                'Het eduID kan daarna niet meer inloggen op diensten van {{institution}}.',
+                'Deze persoon kan met dit eduID niet meer inloggen bij diensten van {{institution}}.',
             active: 'Het eduID zelf blijft actief en bruikbaar voor diensten van andere instellingen.',
             indefinite:
                 'De blokkade geldt voor onbepaalde tijd; je kunt deze later altijd weer opheffen.',
-            notice: '{{name}} krijgt geen automatisch bericht over deze blokkade.',
+            notice: 'Deze persoon krijgt geen automatisch bericht over deze blokkering.',
         },
         cancel: 'Annuleren',
-        reason: 'Reden',
-        reasonPlaceholder: 'Bijv. een verwijzing naar het interne ticket',
+        reason: 'Reden voor blokkeren',
         confirm: 'Blokkeren',
         error: 'De gebruiker kon niet worden geblokkeerd',
     },
     unblockUser: {
-        title: 'Gebruiker deblokkeren?',
+        title: 'Toegang herstellen?',
         question:
-            'Weet je zeker dat je de toegang van het eduID van {{name}} bij {{institution}} wilt deblokkeren?',
-        info: {
-            institution:
-                'Het eduID kan daarna weer inloggen op diensten van {{institution}}.',
-            block: 'Je kunt het eduID later altijd weer blokkeren.',
-            notice: '{{name}} krijgt geen automatisch bericht over deze wijziging.',
-        },
+            'Weet je zeker dat je de toegang van het eduID van {{name}} bij {{institution}} wilt herstellen? Deze persoon kan daarna met dit eduID weer inloggen bij diensten van {{institution}}.',
         cancel: 'Annuleren',
-        reason: 'Reden',
-        confirm: 'Deblokkeren',
+        reason: 'Reden voor deblokkeren',
+        confirm: 'Deblokkeer',
         error: 'De gebruiker kon niet worden gedeblokkeerd',
     },
     resetMfa: {

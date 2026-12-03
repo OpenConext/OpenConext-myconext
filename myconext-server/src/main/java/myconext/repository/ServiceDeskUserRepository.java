@@ -173,27 +173,31 @@ public class ServiceDeskUserRepository {
     }
 
     /**
-     * The affiliations are matched on the linked accounts of the institution, with or without scope (student@domain)
+     * The user must have all the affiliations. They are matched on the linked accounts of the institution, with or
+     * without scope (student@domain)
      */
     private Criteria affiliationCriteria(List<String> affiliations, String schacHomeOrganization) {
         String organization = schacHomeOrganization.trim().toLowerCase(Locale.ROOT);
-        List<Criteria> criteria = new ArrayList<>();
-        List<String> names = affiliations.stream()
-                .filter(affiliation -> !ServiceDeskUser.AFFILIATION_NOT_LINKED.equals(affiliation))
-                .flatMap(affiliation -> "employee".equals(affiliation) ? Stream.of("employee", "staff") : Stream.of(affiliation))
-                .toList();
-        if (!names.isEmpty()) {
-            Pattern pattern = Pattern.compile("^(" + names.stream().map(Pattern::quote).collect(Collectors.joining("|")) +
-                    ")(@.*)?$", Pattern.CASE_INSENSITIVE);
-            criteria.add(linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations").regex(pattern)));
-            criteria.add(linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations").regex(pattern)));
-        }
-        if (affiliations.contains(ServiceDeskUser.AFFILIATION_NOT_LINKED)) {
-            criteria.add(new Criteria().norOperator(
-                    linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations.0").exists(true)),
-                    linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations.0").exists(true))));
-        }
-        return new Criteria().orOperator(criteria.toArray(Criteria[]::new));
+        return new Criteria().andOperator(affiliations.stream()
+                .map(affiliation -> ServiceDeskUser.AFFILIATION_NOT_LINKED.equals(affiliation) ?
+                        notLinkedCriteria(organization) :
+                        withAffiliation(affiliation, organization))
+                .toArray(Criteria[]::new));
+    }
+
+    private Criteria withAffiliation(String affiliation, String organization) {
+        //Staff and employee are one and the same affiliation for the service desk
+        String names = "employee".equals(affiliation) ? "employee|staff" : Pattern.quote(affiliation);
+        Pattern pattern = Pattern.compile("^(" + names + ")(@.*)?$", Pattern.CASE_INSENSITIVE);
+        return new Criteria().orOperator(
+                linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations").regex(pattern)),
+                linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations").regex(pattern)));
+    }
+
+    private Criteria notLinkedCriteria(String organization) {
+        return new Criteria().norOperator(
+                linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations.0").exists(true)),
+                linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations.0").exists(true)));
     }
 
     private Criteria linkedAccountWith(String field, String organization, Criteria criteria) {
@@ -203,12 +207,12 @@ public class ServiceDeskUserRepository {
 
     /**
      * The roles are stored in Invite, so the users are selected by the eduperson_principal_name (uid@schac_home) of
-     * the users that have one of the roles
+     * the users that have all the roles
      */
     private Criteria roleCriteria(List<String> roles, Map<String, List<String>> rolesByEppn) {
         Map<String, List<String>> uidsByOrganization = rolesByEppn.entrySet().stream()
                 .filter(entry -> entry.getKey().lastIndexOf('@') > 0)
-                .filter(entry -> entry.getValue().stream().anyMatch(roles::contains))
+                .filter(entry -> entry.getValue().containsAll(roles))
                 .map(Map.Entry::getKey)
                 .collect(Collectors.groupingBy(eppn -> eppn.substring(eppn.lastIndexOf('@') + 1),
                         Collectors.mapping(eppn -> eppn.substring(0, eppn.lastIndexOf('@')), Collectors.toList())));
@@ -222,21 +226,25 @@ public class ServiceDeskUserRepository {
                 .toArray(Criteria[]::new));
     }
 
+    /**
+     * The user must have all the MFA methods
+     */
     private Criteria mfaCriteria(List<String> mfaMethods) {
-        List<Criteria> methods = new ArrayList<>();
-        if (mfaMethods.contains(ServiceDeskUser.MFA_APP)) {
-            methods.add(Criteria.where("surfSecureId." + SURFSecureID.PHONE_VERIFIED).exists(true));
-            methods.add(Criteria.where("surfSecureId." + SURFSecureID.RECOVERY_CODE).exists(true));
-        }
-        if (mfaMethods.contains(ServiceDeskUser.MFA_PASSKEY)) {
-            methods.add(Criteria.where("publicKeyCredentials.0").exists(true));
-        }
-        if (mfaMethods.contains(ServiceDeskUser.MFA_PASSWORD)) {
-            methods.add(Criteria.where("password").exists(true).ne(null).ne(""));
-        }
-        //Unknown methods match nothing
-        return methods.isEmpty() ? Criteria.where("_id").exists(false) :
-                new Criteria().orOperator(methods.toArray(Criteria[]::new));
+        return new Criteria().andOperator(mfaMethods.stream()
+                .map(this::mfaMethodCriteria)
+                .toArray(Criteria[]::new));
+    }
+
+    private Criteria mfaMethodCriteria(String mfaMethod) {
+        return switch (mfaMethod) {
+            case ServiceDeskUser.MFA_APP -> new Criteria().orOperator(
+                    Criteria.where("surfSecureId." + SURFSecureID.PHONE_VERIFIED).exists(true),
+                    Criteria.where("surfSecureId." + SURFSecureID.RECOVERY_CODE).exists(true));
+            case ServiceDeskUser.MFA_PASSKEY -> Criteria.where("publicKeyCredentials.0").exists(true);
+            case ServiceDeskUser.MFA_PASSWORD -> Criteria.where("password").exists(true).ne(null).ne("");
+            //Unknown methods match nothing
+            default -> Criteria.where("_id").exists(false);
+        };
     }
 
     /**

@@ -121,6 +121,7 @@ const en = {
         morePages: 'More pages',
         summary: '{{from}} to {{to}} of {{total}} users',
         empty: 'No users found',
+        emptyDescription: 'No results were found for this search.',
         error: 'The users could not be retrieved',
     },
     userDetail: {
@@ -213,35 +214,28 @@ const en = {
         servicedesk: 'Service desk',
     },
     blockUser: {
-        title: 'Block user?',
+        title: 'Block access?',
         question:
             'Are you sure you want to block the access of the eduID of {{name}} at {{institution}}?',
         info: {
             institution:
-                'The eduID can no longer log in to services of {{institution}}.',
+                'This person can no longer log in to services of {{institution}} with this eduID.',
             active: 'The eduID itself remains active and usable for services of other institutions.',
             indefinite:
                 'The block applies indefinitely; you can always lift it later.',
-            notice: '{{name}} will not receive an automatic message about this block.',
+            notice: 'This person will not receive an automatic message about this block.',
         },
         cancel: 'Cancel',
-        reason: 'Reason',
-        reasonPlaceholder: 'E.g. a reference to the internal ticket',
+        reason: 'Reason for blocking',
         confirm: 'Block',
         error: 'The user could not be blocked',
     },
     unblockUser: {
-        title: 'Unblock user?',
+        title: 'Restore access?',
         question:
-            'Are you sure you want to unblock the access of the eduID of {{name}} at {{institution}}?',
-        info: {
-            institution:
-                'The eduID can log in again to services of {{institution}}.',
-            block: 'You can always block the eduID again.',
-            notice: '{{name}} will not receive an automatic message about this change.',
-        },
+            'Are you sure you want to restore the access of the eduID of {{name}} at {{institution}}? This person can then log in to services of {{institution}} with this eduID again.',
         cancel: 'Cancel',
-        reason: 'Reason',
+        reason: 'Reason for unblocking',
         confirm: 'Unblock',
         error: 'The user could not be unblocked',
     },

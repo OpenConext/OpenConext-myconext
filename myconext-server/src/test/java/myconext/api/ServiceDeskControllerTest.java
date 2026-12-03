@@ -377,7 +377,8 @@ class ServiceDeskControllerTest
         ServiceDeskUserSearchResult result = search(Map.of("mfa", "app"));
         assertEquals(1, result.total());
         assertEquals(java.util.List.of("app", "password"), result.users().getFirst().mfaMethods());
-        assertEquals(1, search(Map.of("mfa", "passkey,app")).total());
+        assertEquals(1, search(Map.of("mfa", "password,app")).total());
+        assertEquals(0, search(Map.of("mfa", "passkey,app")).total());
         assertEquals(0, search(Map.of("mfa", "passkey")).total());
     }
 
@@ -433,8 +434,10 @@ class ServiceDeskControllerTest
         assertEquals(9, search(Map.of("size", "100", "mfa", "app")).total());
         //mdoe has a password too
         assertEquals(8, search(Map.of("size", "100", "mfa", "password")).total());
-        //Methods are combined with OR: 9 app + 9 passkey + 8 password, with overlap
-        assertEquals(17, search(Map.of("size", "100", "mfa", "password,app,passkey")).total());
+        //Methods are combined with AND: only seed0 and seed12 have all three
+        assertEquals(3, search(Map.of("size", "100", "mfa", "app,passkey")).total());
+        assertEquals(2, search(Map.of("size", "100", "mfa", "password,app,passkey")).total());
+        assertEquals(0, search(Map.of("size", "100", "mfa", "app,unknown")).total());
         assertEquals(26, search(Map.of("size", "100", "query", "example.com")).total());
         assertEquals(3, search(Map.of("size", "100", "query", "Jansen")).total());
     }
@@ -511,7 +514,12 @@ class ServiceDeskControllerTest
             long student = search(Map.of("affiliation", "student")).total();
             long employee = search(Map.of("affiliation", "employee")).total();
             assertTrue(student > 0 && employee > 0);
-            assertTrue(search(Map.of("affiliation", "student,employee")).total() >= Math.max(student, employee));
+            //Multiple affiliations are combined with AND
+            ServiceDeskUserSearchResult studentMembers = search(Map.of("affiliation", "student,member", "size", "100"));
+            assertTrue(studentMembers.total() > 0 && studentMembers.total() < student);
+            studentMembers.users().forEach(user ->
+                    assertTrue(user.affiliations().containsAll(List.of("student", "member"))));
+            assertEquals(0, search(Map.of("affiliation", "student,none")).total());
             search(Map.of("affiliation", "employee", "size", "100")).users().forEach(user ->
                     assertTrue(user.affiliations().contains("employee") || user.affiliations().contains("staff")));
             search(Map.of("affiliation", "none", "size", "100")).users()
@@ -524,9 +532,21 @@ class ServiceDeskControllerTest
             assertEquals(2, search(Map.of("role", "Readers, and writers")).total());
             assertEquals(List.of("seed25"), uids(Map.of("role", "Guests")));
             assertEquals(0, search(Map.of("role", "Unknown")).total());
+            //Multiple roles are combined with AND
+            assertEquals(List.of("seed0"), uids("role", "Admins", "Readers, and writers"));
+            assertEquals(List.of(), uids("role", "Admins", "Guests"));
         } finally {
             mockInvite().clear();
         }
+    }
+
+    private List<String> uids(String queryParam, Object... values) {
+        return given()
+                .when()
+                .queryParam(queryParam, List.of(values))
+                .get("/myconext/api/servicedesk/users")
+                .as(ServiceDeskUserSearchResult.class)
+                .users().stream().map(ServiceDeskUser::uid).toList();
     }
 
     private List<String> uids(Map<String, String> queryParams) {

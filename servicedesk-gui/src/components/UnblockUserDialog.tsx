@@ -46,23 +46,17 @@ export const UnblockUserDialog = ({
                         <SealCheckIcon />
                     </AlertDialogMedia>
                     <div className="block-user__text">
-                        <AlertDialogTitle>
-                            {I18n.t('unblockUser.title')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {I18n.t('unblockUser.question', params)}
-                        </AlertDialogDescription>
-                        <ul>
-                            {['institution', 'block', 'notice'].map((key) => (
-                                <li key={key}>
-                                    {I18n.t(`unblockUser.info.${key}`, params)}
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="block-user__intro">
+                            <AlertDialogTitle>
+                                {I18n.t('unblockUser.title')}
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {I18n.t('unblockUser.question', params)}
+                            </AlertDialogDescription>
+                        </div>
                         <BlockReasonField
                             id="unblock-reason"
                             label={I18n.t('unblockUser.reason')}
-                            optional
                             value={reason}
                             onChange={setReason}
                         />
