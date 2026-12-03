@@ -1,3 +1,4 @@
+import { isSystemDarkMode } from '@myconext/shared-gui';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -9,7 +10,7 @@ type AppStoreState = {
 export const useAppStore = create<AppStoreState>()(
     persist(
         (set) => ({
-            dark: false,
+            dark: isSystemDarkMode(),
             toggleDark: () => set((state) => ({ dark: !state.dark })),
         }),
         {
