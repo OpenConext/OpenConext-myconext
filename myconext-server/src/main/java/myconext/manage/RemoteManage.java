@@ -113,11 +113,12 @@ public class RemoteManage implements Manage {
     private Map<String, ServiceProvider> exchangeAndParse(HttpEntity<Map<String, Object>> requestEntity, String entityType) {
         return restTemplate.exchange(manageBaseUrl + "/manage/api/internal/search/" + entityType,
                         HttpMethod.POST, requestEntity, typeReference).getBody()
-                .stream().collect(Collectors.toMap(this::entityId, this::serviceProvider));
+                .stream().collect(Collectors.toMap(map -> entityId(map).toLowerCase(Locale.ROOT), this::serviceProvider));
     }
 
     @Override
     public Optional<ServiceProvider> findServiceProviderByEntityId(String entityId) {
+        entityId = entityId.toLowerCase(Locale.ROOT) ;
         //For Testing purposes
         if (serviceProviders.isEmpty()) {
             LOG.info("Refreshing metadata as the current collection is empty");
