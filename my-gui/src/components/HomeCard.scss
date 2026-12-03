@@ -116,3 +116,39 @@
         --card-badge-background: var(--surf-turquoise-700);
     }
 }
+
+// Curve's --surf-* palette is static across themes, so dark mode needs explicit darker steps.
+.dark .home-card {
+    &--green {
+        --card-media-background: var(--surf-green-950);
+        --card-icon-background: var(--surf-green-900);
+        --card-badge-border: var(--surf-green-700);
+        --card-badge-background: var(--surf-green-500);
+    }
+
+    &--purple {
+        --card-media-background: var(--surf-purple-950);
+        --card-icon-background: var(--surf-purple-900);
+        --card-badge-border: var(--surf-purple-700);
+        --card-badge-background: var(--surf-purple-500);
+
+        .home-card__icon::before,
+        .home-card__icon::after {
+            background-color: var(--surf-purple-700);
+        }
+    }
+
+    &--blue {
+        --card-media-background: var(--surf-blue-950);
+        --card-icon-background: var(--surf-blue-900);
+        --card-badge-border: var(--surf-blue-700);
+        --card-badge-background: var(--surf-blue-500);
+    }
+
+    &--turquoise {
+        --card-media-background: var(--surf-turquoise-950);
+        --card-icon-background: var(--surf-turquoise-900);
+        --card-badge-border: var(--surf-turquoise-700);
+        --card-badge-background: var(--surf-turquoise-500);
+    }
+}
