@@ -6,6 +6,8 @@ import {I18n as I18nRemote} from "i18n-js";
 import {isEmpty} from "../utils/Utils";
 import Cookies from "js-cookie";
 
+export const AVAILABLE_LANGUAGES = ["nl", "en"];
+
 const I18n = new I18nRemote({
     en: en,
     nl: nl,
@@ -32,7 +34,7 @@ if (path === "/servicedesk") {
     parameterByName = "nl";
 }
 
-if (["nl", "en"].indexOf(parameterByName) === -1) {
+if (!AVAILABLE_LANGUAGES.includes(parameterByName)) {
     parameterByName = "en";
 }
 I18n.locale = parameterByName;
