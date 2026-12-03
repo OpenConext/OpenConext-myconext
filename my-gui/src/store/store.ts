@@ -18,8 +18,11 @@ export const useAppStore = create<AppStoreState>()(
         }),
         {
             name: 'my-gui',
-            // only the dismissed intro alert is remembered in localStorage
-            partialize: (state) => ({ introHidden: state.introHidden }),
+            // only the theme and the dismissed intro alert are remembered in localStorage
+            partialize: (state) => ({
+                dark: state.dark,
+                introHidden: state.introHidden,
+            }),
         },
     ),
 );
