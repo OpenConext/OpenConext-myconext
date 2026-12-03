@@ -3,9 +3,13 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
 import { OtpInput, sanitizeHtml } from '@myconext/shared-gui';
-import { Button, Switch } from '@surfnet/curve-react';
+import { Button, Separator, Switch } from '@surfnet/curve-react';
 
-import { convertUserControlCode, validateDate } from '../api';
+import {
+    convertUserControlCode,
+    rejectUserControlCode,
+    validateDate,
+} from '../api';
 import CalendarIcon from '../icons/calendar-alt.svg';
 import I18n from '../locale/I18n';
 import { useAppStore } from '../stores/AppStore';
@@ -24,9 +28,12 @@ const confirmationItems = ['photo', 'valid', 'lastName', 'firstName'];
 
 const leadingZero = (num: number) => (num < 10 ? `0${num}` : num.toString());
 
-type ControlProps = { proceed: () => void };
+type ControlProps = {
+    proceed: () => void;
+    rejected: (userViewable: boolean) => void;
+};
 
-const Control = ({ proceed }: ControlProps) => {
+const Control = ({ proceed, rejected }: ControlProps) => {
     const controlCode = useAppStore((state) => state.controlCode);
     const [validDayOfBirth, setValidDayOfBirth] = useState(true);
     const [loading, setLoading] = useState(false);
@@ -74,26 +81,45 @@ const Control = ({ proceed }: ControlProps) => {
         }));
     };
 
-    const doConvertUserControlCode = async () => {
-        const { firstName, lastName, dayOfBirth, code, userUid } = controlCode;
+    const finish = async <T,>(
+        request: () => Promise<T>,
+        done: (result: T) => void,
+    ) => {
         setLoading(true);
         try {
-            await convertUserControlCode(
-                firstName ?? '',
-                lastName ?? '',
-                dayOfBirth ?? '',
-                code ?? '',
-                documentId,
-                userUid ?? '',
-            );
+            const result = await request();
             setError({});
             setLoading(false);
-            proceed();
+            done(result);
         } catch (e) {
             setLoading(false);
             setError(e instanceof Response ? await e.json() : { error: '' });
             window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
         }
+    };
+
+    const doConvertUserControlCode = () => {
+        const { firstName, lastName, dayOfBirth, code, userUid } = controlCode;
+        return finish(
+            () =>
+                convertUserControlCode(
+                    firstName ?? '',
+                    lastName ?? '',
+                    dayOfBirth ?? '',
+                    code ?? '',
+                    documentId,
+                    userUid ?? '',
+                ),
+            proceed,
+        );
+    };
+
+    const doRejectUserControlCode = () => {
+        const { code, userUid } = controlCode;
+        return finish(
+            () => rejectUserControlCode(code ?? '', userUid ?? ''),
+            ({ userViewable }) => rejected(userViewable),
+        );
     };
 
     return (
@@ -205,19 +231,33 @@ const Control = ({ proceed }: ControlProps) => {
                 />
             </section>
 
-            <Button
-                className="control__confirm"
-                disabled={
-                    isEmpty(documentId) ||
-                    confirmations.some((val) => !val) ||
-                    loading ||
-                    !isEmpty(error) ||
-                    (!validDayOfBirth && isEmpty(birthDay))
-                }
-                onClick={() => void doConvertUserControlCode()}
-            >
-                {I18n.t('control.proceed')}
-            </Button>
+            <Separator />
+
+            <div className="control__actions">
+                <Button
+                    variant="outline"
+                    size="lg"
+                    className="identity-check__button"
+                    disabled={loading}
+                    onClick={() => void doRejectUserControlCode()}
+                >
+                    {I18n.t('control.reject')}
+                </Button>
+                <Button
+                    size="lg"
+                    className="identity-check__button"
+                    disabled={
+                        isEmpty(documentId) ||
+                        confirmations.some((val) => !val) ||
+                        loading ||
+                        !isEmpty(error) ||
+                        (!validDayOfBirth && isEmpty(birthDay))
+                    }
+                    onClick={() => void doConvertUserControlCode()}
+                >
+                    {I18n.t('control.proceed')}
+                </Button>
+            </div>
         </div>
     );
 };

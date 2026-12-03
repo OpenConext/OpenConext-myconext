@@ -1,5 +1,6 @@
 package myconext.api;
 
+import io.restassured.response.ValidatableResponse;
 import myconext.AbstractIntegrationTest;
 import myconext.invite.Invite;
 import myconext.invite.MockInvite;
@@ -52,6 +53,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -89,6 +91,45 @@ class ServiceDeskControllerTest
                 .as(ControlCode.class);
         assertEquals("12345", controlCode.getCode());
         assertEquals("mdoe", controlCode.getUserUid());
+    }
+
+    @Test
+    void rejectUserControlCode() {
+        //Without a linked account or role the details of the user can not be viewed
+        reject("12345", "mdoe", 200).body("userViewable", equalTo(false));
+
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        assertNull(user.getControlCode());
+        assertTrue(user.getExternalLinkedAccounts().isEmpty());
+        //The control code is no longer valid
+        reject("12345", "mdoe", 404);
+    }
+
+    @Test
+    void rejectUserControlCodeForbidden() {
+        reject("12345", "bogus", 403);
+
+        assertNotNull(userRepository.findOneUserByEmail("mdoe@example.com").getControlCode());
+    }
+
+    @Test
+    void rejectUserControlCodeOfUserWithRole() {
+        mockInvite().setRoles(INSTITUTION_GUID, Map.of("mdoe@eduid.nl", List.of("Guests")));
+        try {
+            reject("12345", "mdoe", 200).body("userViewable", equalTo(true));
+        } finally {
+            mockInvite().clear();
+        }
+    }
+
+    private ValidatableResponse reject(String code, String userUid, int expectedStatus) {
+        return given()
+                .when()
+                .body(Map.of("code", code, "userUid", userUid))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/servicedesk/reject")
+                .then()
+                .statusCode(expectedStatus);
     }
 
     @Test
@@ -876,6 +917,17 @@ class ServiceDeskControllerTest
         for (int i = 0; i < 30; i += 2) {
             User user = userRepository.findUserByUid("seed" + i).orElseThrow();
             user.getEduIDS().add(new EduID(UUID.randomUUID().toString(), institutionServiceProvider(INSTITUTION_GUID)));
+            userRepository.save(user);
+        }
+
+        //For the identity check of the service desk: a control code is only possible without any linked account
+        for (int i = 25; i < 30; i++) {
+            User user = userRepository.findUserByUid("seed" + i).orElseThrow();
+            user.getLinkedAccounts().clear();
+            ControlCode controlCode = new ControlCode(user.getGivenName(), user.getFamilyName(), "11 Mar 1987");
+            controlCode.setCode("1000" + i);
+            controlCode.setCreatedAt(System.currentTimeMillis());
+            user.setControlCode(controlCode);
             userRepository.save(user);
         }
 

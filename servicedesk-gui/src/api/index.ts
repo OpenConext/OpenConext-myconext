@@ -38,6 +38,14 @@ export const convertUserControlCode = (
         keepOnUnauthorized: true,
     });
 
+// the control code is no longer valid after a rejection
+export const rejectUserControlCode = (code: string, userUid: string) =>
+    apiFetch<{ userViewable: boolean }>('/myconext/api/servicedesk/reject', {
+        method: 'PUT',
+        body: { code, userUid },
+        keepOnUnauthorized: true,
+    });
+
 export type ServiceDeskUser = {
     id: string;
     uid: string;

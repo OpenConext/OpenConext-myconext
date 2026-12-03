@@ -331,6 +331,36 @@ public class ServiceDeskController {
         }
     }
 
+    @PutMapping("/reject")
+    @Operation(summary = "Reject identity",
+            description = "Reject the identity document of a user, which invalidates the control code of the user. " +
+                    "Returns whether the service desk member can view the details of the user")
+    public ResponseEntity<Map<String, Boolean>> rejectUserControlCode(Authentication authentication,
+                                                                @RequestBody ControlCode controlCode) {
+        String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
+        ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+        String code = controlCode.getCode();
+        User user = userRepository.findByControlCode_Code(code)
+                .orElseThrow(() -> new UserNotFoundException(String.format("No user found with controlCode %s", code)));
+        if (!user.getUid().equals(controlCode.getUserUid())) {
+            throw new ForbiddenException("User UID's do not match");
+        }
+
+        user.setControlCode(null);
+        user.addActivity(ActivityEvent.CONTROL_CODE_DELETED,
+                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()));
+        userRepository.save(user);
+
+        LOG.info(String.format("Service desk member %s rejected the identity of user %s",
+                serviceDeskMember.getEmail(), user.getEmail()));
+        //A rejected user has no linked account, so is often not one of the users of the institution
+        boolean userViewable = serviceDeskUserRepository
+                .findDetail(user.getId(), institutionScope(serviceDeskMember).scope())
+                .isPresent();
+        return ResponseEntity.ok(Map.of("userViewable", userViewable));
+    }
+
     private ResponseEntity<ExternalLinkedAccount> doConvertUserControlCode(Authentication authentication, ControlCode controlCode) throws RuntimeException {
         String code = controlCode.getCode();
         User user = userRepository.findByControlCode_Code(code)

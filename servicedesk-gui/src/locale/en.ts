@@ -275,6 +275,7 @@ const en = {
         forCode: 'For code',
         restart: 'Start again',
         proceed: 'Confirm',
+        reject: 'Reject',
         error: "An unexpected error has occurred. Please contact <a href='mailto:servicedesk@surf.nl?subject=Reference {{reference}}'>eduID Dashboard</a>",
         info: 'Check this person’s ID',
         validDocuments:
@@ -307,6 +308,10 @@ const en = {
         info: 'From now on, the person will see a check mark in front of the personal data in My eduID.',
         viewEduId: 'View eduID',
         restart: 'Start a new check',
+    },
+    rejection: {
+        header: 'The identity could not be confirmed',
+        info: 'The verification code is no longer valid because the ID document did not meet the requirements.',
     },
     footer: {
         terms: 'Terms of Use',

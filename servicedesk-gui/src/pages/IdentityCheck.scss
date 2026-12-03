@@ -12,7 +12,19 @@
     padding: 0 calc(var(--spacing) * 6);
 }
 
-// the confirmation has no page header
+// the buttons of the check and its result
+.identity-check .identity-check__button {
+    padding-inline: calc(var(--spacing) * 4);
+    font-size: var(--text-sm-font-size);
+    line-height: var(--text-sm-line-height);
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+// the result of a check has no page header
 .identity-check--done {
     padding-top: calc(var(--spacing) * 8);
 }

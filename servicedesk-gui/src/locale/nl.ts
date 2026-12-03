@@ -278,6 +278,7 @@ const nl = {
         forCode: 'Voor code',
         restart: 'Start opnieuw',
         proceed: 'Bevestigen',
+        reject: 'Afkeuren',
         error: "Er is een onverwachte fout opgetreden. Neem dan contact op met <a href='mailto:servicedesk@surf.nl>?subject=Referentie {{reference}}'>eduID Dashboard</a>",
         info: 'Controleer het identiteitsbewijs van deze persoon',
         validDocuments:
@@ -310,6 +311,10 @@ const nl = {
         info: 'De persoon ziet vanaf nu in Mijn eduID een vinkje voor de persoonsgegevens.',
         viewEduId: 'eduID bekijken',
         restart: 'Nieuwe controle starten',
+    },
+    rejection: {
+        header: 'De identiteit kon niet worden bevestigd',
+        info: 'De controlecode is niet langer geldig omdat het identiteitsbewijs niet voldeed.',
     },
     footer: {
         terms: 'Gebruiksvoorwaarden',

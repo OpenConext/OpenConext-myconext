@@ -84,6 +84,14 @@
         padding: calc(var(--spacing) * 3);
     }
 
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 3);
+        justify-content: flex-end;
+        width: 100%;
+    }
+
     .birthday {
         position: relative;
         display: flex;
