@@ -3,12 +3,13 @@
 .header {
     display: flex;
     flex-direction: column;
-    background-color: var(--primary-strong);
+    background-color: var(--surf-blue-600);
 }
 
 .language {
     display: flex;
     justify-content: flex-end;
+    gap: spacing(4);
     padding: spacing(8) spacing(8) 0;
 }
 
