@@ -30,6 +30,7 @@ export {
     isAndroid,
     isIos,
     isMobile,
+    isSystemDarkMode,
     isTouchDevice,
     redirectToAppStore,
     type AppStoreUrls,

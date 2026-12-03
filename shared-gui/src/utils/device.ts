@@ -26,3 +26,8 @@ export const redirectToAppStore = ({
 
 export const isTouchDevice = (): boolean =>
     'ontouchstart' in document.documentElement;
+
+export const isSystemDarkMode = (): boolean =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
