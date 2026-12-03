@@ -21,7 +21,6 @@ function App() {
     const currentLocation = useLocation();
 
     useEffect(() => {
-        // keep the old config as fallback
         fetch("/config")
             .then(response => {
                 if (!response.ok) {
@@ -33,17 +32,19 @@ function App() {
                 useAppStore.setState(() => ({
                     config: {
                         accountBaseUrl: config.accountBaseUrl,
-                        myconextBaseUrl: config.myconextBaseUrl
+                        myconextBaseUrl: config.myconextBaseUrl,
+                        supportedLanguages: config.supportedLanguages ?? "en,nl"
                     }
                 }));
             })
             .catch(error => {
                 console.error("Unable to load config, falling back to host derived URLs", error);
-                const host = window.location.host;//test.eduid.nl
+                const host = window.location.host;
                 useAppStore.setState(() => ({
                     config: {
                         accountBaseUrl: `https://login.${host}`,
-                        myconextBaseUrl: `https://mijn.${host}`
+                        myconextBaseUrl: `https://mijn.${host}`,
+                        supportedLanguages: "en,nl"
                     }
                 }));
             });

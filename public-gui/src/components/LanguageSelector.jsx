@@ -1,4 +1,5 @@
-import I18n from "../locale/I18n";
+import I18n, {AVAILABLE_LANGUAGES} from "../locale/I18n";
+import {useAppStore} from "../stores/AppStore.js";
 import Cookies from "js-cookie";
 import {replaceQueryParameter} from "../utils/QueryParameters";
 import {stopEvent} from "../utils/Utils";
@@ -37,15 +38,19 @@ export const LanguageSelector = () => {
         );
     }
 
+    const supportedLanguages = useAppStore(state => state.config.supportedLanguages);
+    const languages = AVAILABLE_LANGUAGES.filter(lang => (supportedLanguages ?? "").split(",").includes(lang));
+
     return (
         <nav className="sds--language-switcher sds--text--body--small" aria-label="Language">
             <ul>
-                <li>{renderLocaleChooser("nl")}
-                    <span className="sds--language-sds--divider">|</span>
-                </li>
-                <li>
-                    {renderLocaleChooser("en")}
-                </li>
+                {languages.map((lang, index) =>
+                    <li key={lang}>
+                        {renderLocaleChooser(lang)}
+                        {index < languages.length - 1 &&
+                            <span className="sds--language-sds--divider">|</span>}
+                    </li>
+                )}
             </ul>
         </nav>
     );
