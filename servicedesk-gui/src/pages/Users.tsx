@@ -10,6 +10,8 @@ import {
     MagnifyingGlassIcon,
     PasswordIcon,
     ProhibitIcon,
+    XCircleIcon,
+    XIcon,
 } from '@phosphor-icons/react';
 import {
     Badge,
@@ -45,6 +47,7 @@ import {
 import {
     type ServiceDeskUserSearchResult,
     type UserSearchParams,
+    getRoles,
     searchUsers,
 } from '../api';
 import { PageHeader } from '../components/PageHeader';
@@ -54,6 +57,16 @@ import './Users.scss';
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 const MFA_METHODS = ['app', 'passkey', 'password'];
+const NOT_LINKED = 'none';
+const AFFILIATIONS = [
+    'student',
+    'employee',
+    'faculty',
+    'member',
+    'affiliate',
+    'alum',
+    NOT_LINKED,
+];
 
 type Sort = NonNullable<UserSearchParams['sort']>;
 type BlockedFilter = 'all' | 'blocked' | 'notBlocked';
@@ -79,11 +92,73 @@ const affiliationLabel = (affiliation: string) => {
     return I18n.t(`users.affiliation.${key}`, { defaultValue: key });
 };
 
+const mfaLabel = (method: string) => I18n.t(`users.mfa.${method}`);
+
+const affiliationOptionLabel = (option: string) =>
+    option === NOT_LINKED
+        ? I18n.t('users.notLinked')
+        : affiliationLabel(option);
+
+// staff and employee, with or without a scope, have the same label
+const affiliationLabels = (affiliations: string[]) => [
+    ...new Set(affiliations.map(affiliationLabel)),
+];
+
+type FilterMenuProps = {
+    label: string;
+    options: string[];
+    selected: string[];
+    optionLabel: (option: string) => string;
+    onChange: (selected: string[]) => void;
+};
+
+// a filter in which several options can be selected
+const FilterMenu = ({
+    label,
+    options,
+    selected,
+    optionLabel,
+    onChange,
+}: FilterMenuProps) => (
+    <DropdownMenu>
+        <DropdownMenuTrigger
+            disabled={options.length === 0}
+            render={<Button variant="outline" className="users__filter" />}
+        >
+            {label}
+            {selected.length > 0 && (
+                <Badge variant="info">{selected.length}</Badge>
+            )}
+            <CaretDownIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="users__filter-options">
+            {options.map((option) => (
+                <DropdownMenuCheckboxItem
+                    key={option}
+                    checked={selected.includes(option)}
+                    onCheckedChange={(checked) =>
+                        onChange(
+                            checked
+                                ? [...selected, option]
+                                : selected.filter((value) => value !== option),
+                        )
+                    }
+                >
+                    {optionLabel(option)}
+                </DropdownMenuCheckboxItem>
+            ))}
+        </DropdownMenuContent>
+    </DropdownMenu>
+);
+
 export const Users = () => {
     const navigate = useNavigate();
     const [searchText, setSearchText] = useState('');
     const [query, setQuery] = useState('');
     const [mfa, setMfa] = useState<string[]>([]);
+    const [affiliation, setAffiliation] = useState<string[]>([]);
+    const [role, setRole] = useState<string[]>([]);
+    const [roles, setRoles] = useState<string[]>([]);
     const [blocked, setBlocked] = useState<BlockedFilter>('all');
     const [sort, setSort] = useState<Sort>('name');
     const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
@@ -104,12 +179,26 @@ export const Users = () => {
     }, [searchText]);
 
     useEffect(() => {
+        const load = async () => {
+            try {
+                setRoles(await getRoles());
+            } catch {
+                // without roles the role filter is disabled
+                setRoles([]);
+            }
+        };
+        void load();
+    }, []);
+
+    useEffect(() => {
         const current = ++request.current;
         const load = async () => {
             try {
                 const response = await searchUsers({
                     query,
                     mfa,
+                    affiliation,
+                    role,
                     blocked:
                         blocked === 'all' ? undefined : blocked === 'blocked',
                     sort,
@@ -129,21 +218,61 @@ export const Users = () => {
             }
         };
         void load();
-    }, [query, mfa, blocked, sort, direction, page]);
+    }, [query, mfa, affiliation, role, blocked, sort, direction, page]);
 
-    const toggleMfa = (method: string, checked: boolean) => {
-        setMfa((methods) =>
-            checked
-                ? [...methods, method]
-                : methods.filter((existing) => existing !== method),
-        );
-        setPage(0);
-    };
+    const changeFilter =
+        (setFilter: (selected: string[]) => void) => (selected: string[]) => {
+            setFilter(selected);
+            setPage(0);
+        };
 
     const changeBlocked = (value: BlockedFilter) => {
         setBlocked(value);
         setPage(0);
     };
+
+    const clearFilters = () => {
+        setMfa([]);
+        setAffiliation([]);
+        setRole([]);
+        changeBlocked('all');
+    };
+
+    // the selected options of a filter, each of which can be removed
+    const selectedOptions = (
+        filter: string,
+        selected: string[],
+        optionLabel: (option: string) => string,
+        setFilter: (selected: string[]) => void,
+    ) =>
+        selected.map((option) => ({
+            key: `${filter}-${option}`,
+            label: optionLabel(option),
+            remove: () =>
+                changeFilter(setFilter)(
+                    selected.filter((value) => value !== option),
+                ),
+        }));
+
+    const activeFilters = [
+        ...selectedOptions('mfa', mfa, mfaLabel, setMfa),
+        ...selectedOptions(
+            'affiliation',
+            affiliation,
+            affiliationOptionLabel,
+            setAffiliation,
+        ),
+        ...selectedOptions('role', role, (option) => option, setRole),
+        ...(blocked === 'all'
+            ? []
+            : [
+                  {
+                      key: 'blocked',
+                      label: I18n.t(`users.${blocked}`),
+                      remove: () => changeBlocked('all'),
+                  },
+              ]),
+    ];
 
     const sortBy = (column: Sort) => {
         if (column === sort) {
@@ -157,6 +286,7 @@ export const Users = () => {
 
     const sortableHead = (column: Sort, label: string) => (
         <TableHead
+            className={`users__column--${column}`}
             aria-sort={
                 sort === column
                     ? direction === 'asc'
@@ -199,35 +329,27 @@ export const Users = () => {
                             <MagnifyingGlassIcon />
                         </InputGroupAddon>
                     </InputGroup>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    variant="outline"
-                                    className="users__filter"
-                                />
-                            }
-                        >
-                            {I18n.t('users.mfaFilter')}
-                            {mfa.length > 0 && (
-                                <Badge variant="info">{mfa.length}</Badge>
-                            )}
-                            <CaretDownIcon />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            {MFA_METHODS.map((method) => (
-                                <DropdownMenuCheckboxItem
-                                    key={method}
-                                    checked={mfa.includes(method)}
-                                    onCheckedChange={(checked) =>
-                                        toggleMfa(method, checked)
-                                    }
-                                >
-                                    {I18n.t(`users.mfa.${method}`)}
-                                </DropdownMenuCheckboxItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <FilterMenu
+                        label={I18n.t('users.mfaFilter')}
+                        options={MFA_METHODS}
+                        selected={mfa}
+                        optionLabel={mfaLabel}
+                        onChange={changeFilter(setMfa)}
+                    />
+                    <FilterMenu
+                        label={I18n.t('users.affiliationFilter')}
+                        options={AFFILIATIONS}
+                        selected={affiliation}
+                        optionLabel={affiliationOptionLabel}
+                        onChange={changeFilter(setAffiliation)}
+                    />
+                    <FilterMenu
+                        label={I18n.t('users.roleFilter')}
+                        options={roles}
+                        selected={role}
+                        optionLabel={(option) => option}
+                        onChange={changeFilter(setRole)}
+                    />
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={
@@ -265,6 +387,47 @@ export const Users = () => {
                     </DropdownMenu>
                 </div>
 
+                {activeFilters.length > 0 && (
+                    <div className="users__active-filters">
+                        <span className="users__active-label">
+                            {I18n.t('users.activeFilters')}
+                        </span>
+                        {activeFilters.map((filter) => (
+                            <Badge
+                                key={filter.key}
+                                className="users__active-filter"
+                            >
+                                <span>{filter.label}</span>
+                                <button
+                                    type="button"
+                                    className="users__remove-filter"
+                                    aria-label={I18n.t('users.removeFilter', {
+                                        filter: filter.label,
+                                    })}
+                                    onClick={filter.remove}
+                                >
+                                    <XIcon />
+                                </button>
+                            </Badge>
+                        ))}
+                        <Button
+                            variant="link"
+                            className="users__clear-filters"
+                            onClick={clearFilters}
+                        >
+                            {I18n.t('users.clearFilters')}
+                        </Button>
+                        {result && (
+                            <span className="users__result-count">
+                                {I18n.t('users.resultCount', {
+                                    count: total,
+                                    formatted: numberFormat.format(total),
+                                })}
+                            </span>
+                        )}
+                    </div>
+                )}
+
                 <TooltipProvider>
                     <Table className="users__table">
                         <TableHeader>
@@ -277,14 +440,17 @@ export const Users = () => {
                                     'email',
                                     I18n.t('users.columns.email'),
                                 )}
-                                <TableHead>
+                                <TableHead className="users__column--mfa">
                                     {I18n.t('users.columns.mfa')}
                                 </TableHead>
-                                <TableHead>
+                                <TableHead className="users__column--affiliations">
                                     {I18n.t('users.columns.affiliations')}
                                 </TableHead>
-                                <TableHead>
+                                <TableHead className="users__column--roles">
                                     {I18n.t('users.columns.roles')}
+                                </TableHead>
+                                <TableHead className="users__column--id">
+                                    {I18n.t('users.columns.id')}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -324,64 +490,85 @@ export const Users = () => {
                                             </TooltipContent>
                                         </Tooltip>
                                     </TableCell>
-                                    <TableCell>{user.email}</TableCell>
-                                    <TableCell>
-                                        {user.mfaMethods.length === 0
-                                            ? '–'
-                                            : user.mfaMethods.map((method) => (
-                                                  <Badge
-                                                      key={method}
-                                                      variant="info"
-                                                  >
-                                                      {method === 'app' ? (
-                                                          <DeviceMobileSpeakerIcon />
-                                                      ) : method ===
-                                                        'password' ? (
-                                                          <PasswordIcon />
-                                                      ) : (
-                                                          <KeyIcon />
-                                                      )}
-                                                      {I18n.t(
-                                                          `users.mfa.${method}`,
-                                                      )}
-                                                  </Badge>
-                                              ))}
+                                    <TableCell
+                                        className="users__email"
+                                        title={user.email}
+                                    >
+                                        {user.email}
                                     </TableCell>
                                     <TableCell>
-                                        {user.affiliations.length === 0
-                                            ? '–'
-                                            : user.affiliations.map(
-                                                  (affiliation) => (
-                                                      <Badge
-                                                          key={affiliation}
-                                                          variant="success"
-                                                      >
-                                                          <CheckCircleIcon />
-                                                          {affiliationLabel(
-                                                              affiliation,
-                                                          )}
-                                                      </Badge>
-                                                  ),
-                                              )}
+                                        <div className="users__badges">
+                                            {user.mfaMethods.length === 0
+                                                ? '–'
+                                                : user.mfaMethods.map(
+                                                      (method) => (
+                                                          <Badge
+                                                              key={method}
+                                                              variant="info"
+                                                          >
+                                                              {method ===
+                                                              'app' ? (
+                                                                  <DeviceMobileSpeakerIcon />
+                                                              ) : method ===
+                                                                'password' ? (
+                                                                  <PasswordIcon />
+                                                              ) : (
+                                                                  <KeyIcon />
+                                                              )}
+                                                              {I18n.t(
+                                                                  `users.mfa.${method}`,
+                                                              )}
+                                                          </Badge>
+                                                      ),
+                                                  )}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
-                                        {user.roles.length === 0
-                                            ? '–'
-                                            : user.roles.map((role) => (
-                                                  <Badge
-                                                      key={role}
-                                                      variant="info"
-                                                  >
-                                                      {role}
-                                                  </Badge>
-                                              ))}
+                                        <div className="users__badges">
+                                            {user.affiliations.length === 0 ? (
+                                                <Badge variant="outline">
+                                                    <XCircleIcon />
+                                                    {I18n.t('users.notLinked')}
+                                                </Badge>
+                                            ) : (
+                                                affiliationLabels(
+                                                    user.affiliations,
+                                                ).map((label) => (
+                                                    <Badge
+                                                        key={label}
+                                                        variant="success"
+                                                    >
+                                                        <CheckCircleIcon />
+                                                        {label}
+                                                    </Badge>
+                                                ))
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="users__badges">
+                                            {user.roles.map((name) => (
+                                                <Badge
+                                                    key={name}
+                                                    variant="info"
+                                                    title={name}
+                                                >
+                                                    <span className="users__role">
+                                                        {name}
+                                                    </span>
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="users__id">
+                                        {user.eduId}
                                     </TableCell>
                                 </TableRow>
                             ))}
                             {result && result.users.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={5}
+                                        colSpan={6}
                                         className="users__empty"
                                     >
                                         {I18n.t('users.empty')}
@@ -391,7 +578,7 @@ export const Users = () => {
                             {failed && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={5}
+                                        colSpan={6}
                                         className="users__empty"
                                     >
                                         {I18n.t('users.error')}

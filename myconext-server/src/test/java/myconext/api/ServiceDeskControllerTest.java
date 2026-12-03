@@ -9,6 +9,8 @@ import myconext.model.EduID;
 import myconext.model.ServiceProvider;
 import myconext.model.ControlCode;
 import myconext.model.ExternalLinkedAccount;
+import myconext.model.IdpScoping;
+import myconext.model.ServiceDeskUser;
 import myconext.model.ServiceDeskStats;
 import myconext.model.AccountBlock;
 import myconext.repository.AccountBlockRepository;
@@ -21,6 +23,7 @@ import myconext.model.LinkedAccount;
 import myconext.model.PublicKeyCredentials;
 import myconext.model.User;
 import myconext.tiqr.SURFSecureID;
+import myconext.verify.AttributeMapper;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -66,6 +72,9 @@ class ServiceDeskControllerTest
 
     @Autowired
     private AccountBlockRepository accountBlockRepository;
+
+    @Autowired
+    private AttributeMapper attributeMapper;
 
     private MockInvite mockInvite() {
         return (MockInvite) invite;
@@ -382,12 +391,7 @@ class ServiceDeskControllerTest
         assertEquals(0, result.users().size());
     }
 
-    /**
-     * Runs last (see {@link Order}), so the seeded users stay in the database after the test run. This gives enough
-     * variety to try out paging, sorting and all filters of the service desk user overview in the GUI.
-     */
     @Test
-    @Order(Integer.MAX_VALUE)
     void searchUsersSeedPagingAndSorting() {
         confirmIdentityOfMdoe();
         seedUsers();
@@ -433,6 +437,106 @@ class ServiceDeskControllerTest
         assertEquals(17, search(Map.of("size", "100", "mfa", "password,app,passkey")).total());
         assertEquals(26, search(Map.of("size", "100", "query", "example.com")).total());
         assertEquals(3, search(Map.of("size", "100", "query", "Jansen")).total());
+    }
+
+    /**
+     * Runs last (see {@link Order}), so the seeded users stay in the database after the test run. Start the server with
+     * the profiles `dev,servicedesk` (or `test,servicedesk` to skip the IdP) to see them in the user tab of the
+     * servicedesk-gui, MockInvite then reads the same roles as used here.
+     */
+    @Test
+    @Order(Integer.MAX_VALUE)
+    void searchUsersSeedUserTab() {
+        confirmIdentityOfMdoe();
+        mockInvite().loadRoles();
+        try {
+            seedUserTab();
+
+            ServiceDeskUserSearchResult result = search(Map.of("size", "100"));
+            //25 seeded users + mdoe + 14 extra users linked to example.com, and 6 users that only have a role
+            assertEquals(46, result.total());
+            Map<String, ServiceDeskUser> users = result.users().stream()
+                    .collect(Collectors.toMap(ServiceDeskUser::uid, Function.identity()));
+            //Every role of the institution in the JSON of MockInvite belongs to a seeded user
+            mockInvite().rolesByOrganizationGUID(INSTITUTION_GUID).forEach((eppn, roles) -> {
+                String uid = eppn.substring(0, eppn.indexOf('@'));
+                assertTrue(users.containsKey(uid), eppn);
+                assertEquals(roles, users.get(uid).roles(), eppn);
+            });
+            //Neither a linked account, nor a role of the institution
+            assertFalse(users.containsKey("sd-no-role"));
+            assertFalse(users.containsKey("sd-other-institution-role"));
+            assertTrue(users.get("seed4").roles().isEmpty());
+
+            assertTrue(users.get("sd-reblocked").blocked());
+            assertTrue(users.get("sd-guest-blocked").blocked());
+            assertFalse(users.get("sd-unblocked").blocked());
+            assertFalse(users.get("sd-blocked-elsewhere").blocked());
+            assertEquals(List.of("app", "passkey", "password"), users.get("sd-all-mfa").mfaMethods());
+            assertEquals(List.of("app"), users.get("sd-recovery-code").mfaMethods());
+        } finally {
+            mockInvite().clear();
+        }
+    }
+
+    @Test
+    void searchUsersEduId() {
+        confirmIdentityOfMdoe();
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        //Without an eduID targeted to the institution the uid is shown
+        assertEquals("mdoe", search(Map.of()).users().getFirst().eduId());
+
+        user.getEduIDS().add(new EduID("targeted-value", institutionServiceProvider(INSTITUTION_GUID)));
+        user.getEduIDS().add(new EduID("foreign-value", institutionServiceProvider("other-institution-guid")));
+        userRepository.save(user);
+
+        assertEquals("targeted-value", search(Map.of()).users().getFirst().eduId());
+        assertEquals(1, search(Map.of("query", "TARGETED-val")).total());
+        assertEquals(1, search(Map.of("query", "mdoe targeted")).total());
+        //The eduIDs of other institutions can not be searched
+        assertEquals(0, search(Map.of("query", "foreign-value")).total());
+    }
+
+    @Test
+    void searchUsersAffiliationAndRoleFilter() {
+        mockInvite().setRoles(INSTITUTION_GUID, Map.of(
+                "seed0@eduid.nl", List.of("Admins", "Readers, and writers"),
+                "seed1@eduid.nl", List.of("Readers, and writers"),
+                "seed25@eduid.nl", List.of("Guests")));
+        try {
+            seedUsers();
+            //seed25 is only linked to another institution, so is not linked here
+            assertEquals(26, search(Map.of("size", "100")).total());
+            assertEquals(List.of("seed25"), uids(Map.of("affiliation", "none", "query", "seed25")));
+            long student = search(Map.of("affiliation", "student")).total();
+            long employee = search(Map.of("affiliation", "employee")).total();
+            assertTrue(student > 0 && employee > 0);
+            assertTrue(search(Map.of("affiliation", "student,employee")).total() >= Math.max(student, employee));
+            search(Map.of("affiliation", "employee", "size", "100")).users().forEach(user ->
+                    assertTrue(user.affiliations().contains("employee") || user.affiliations().contains("staff")));
+            search(Map.of("affiliation", "none", "size", "100")).users()
+                    .forEach(user -> assertTrue(user.affiliations().isEmpty()));
+
+            assertEquals(List.of("Admins", "Guests", "Readers, and writers"), List.of(given()
+                    .when()
+                    .get("/myconext/api/servicedesk/roles")
+                    .as(String[].class)));
+            assertEquals(2, search(Map.of("role", "Readers, and writers")).total());
+            assertEquals(List.of("seed25"), uids(Map.of("role", "Guests")));
+            assertEquals(0, search(Map.of("role", "Unknown")).total());
+        } finally {
+            mockInvite().clear();
+        }
+    }
+
+    private List<String> uids(Map<String, String> queryParams) {
+        return search(queryParams).users().stream().map(ServiceDeskUser::uid).toList();
+    }
+
+    private ServiceProvider institutionServiceProvider(String institutionGuid) {
+        ServiceProvider serviceProvider = serviceProvider("https://" + institutionGuid, "Institution service");
+        serviceProvider.setInstitutionGuid(institutionGuid);
+        return serviceProvider;
     }
 
     @Test
@@ -704,7 +808,7 @@ class ServiceDeskControllerTest
             String given = names[i][0];
             String family = names[i][1];
             String email = given.toLowerCase() + "." + family.toLowerCase().replace(" ", "") + "@example.com";
-            User user = new User("seed" + i, email, given, given, family, "example.com", "en", (String) null, null);
+            User user = new User("seed" + i, email, given, given, family, "eduid.nl", "en", (String) null, null);
             //The last 5 users are linked to another institution
             String org = i >= 25 ? "other.org" : "example.com";
             user.setLinkedAccounts(new ArrayList<>(List.of(new LinkedAccount("https://idp." + org, org,
@@ -740,6 +844,127 @@ class ServiceDeskControllerTest
                 insertBlock(userRepository.findOneUserByEmail(email).getId(), INSTITUTION_GUID);
             }
         }
+    }
+
+    /**
+     * All flavors of users for the user tab of the service desk: the users of {@link #seedUsers()} plus the users
+     * below. Their roles are in src/main/resources/invite/servicedesk_roles.json, by uid@schac_home_organization
+     */
+    private void seedUserTab() {
+        seedUsers();
+        //Half of the seeded users have an eduID targeted to the institution, for the others the uid is shown
+        for (int i = 0; i < 30; i += 2) {
+            User user = userRepository.findUserByUid("seed" + i).orElseThrow();
+            user.getEduIDS().add(new EduID(UUID.randomUUID().toString(), institutionServiceProvider(INSTITUTION_GUID)));
+            userRepository.save(user);
+        }
+
+        //Identity verified at the service desk, without and with roles and a chosen name that differs
+        tabUser("sd-verified", "Femke", "Verified", user -> verify(user, IdpScoping.serviceDesk, "employee"));
+        tabUser("sd-verified-roles", "Alexander", "Contractor", user -> {
+            user.setChosenName("Sander");
+            verify(user, IdpScoping.serviceDesk);
+        });
+        //Identity verified by an external source
+        tabUser("sd-eherkenning", "Erik", "Herkenning", user -> verify(user, IdpScoping.eherkenning, "member"));
+        tabUser("sd-idin", "Ingrid", "Bankier", user -> verify(user, IdpScoping.idin));
+        //Both a linked account and a verified identity
+        tabUser("sd-linked-and-verified", "Lotte", "Dubbel", user -> {
+            link(user, "example.com", "student");
+            verify(user, IdpScoping.serviceDesk, "employee");
+        });
+        //Linked to more than one institution, only the affiliations of example.com are shown
+        tabUser("sd-multi-linked", "Mees", "Meervoud", user -> {
+            link(user, "example.com", "faculty");
+            link(user, "other.org", "student");
+        });
+        //MFA
+        tabUser("sd-recovery-code", "Rik", "Herstel", user -> {
+            link(user, "example.com", "student");
+            user.getSurfSecureId().put(SURFSecureID.RECOVERY_CODE, "12345678");
+        });
+        tabUser("sd-all-mfa", "Maud", "Alles", user -> {
+            link(user, "example.com", "staff");
+            allMfaMethods(user);
+        });
+        //Display
+        tabUser("sd-affiliations", "Aaf", "Veelzijdig", user -> link(user, "example.com",
+                "student@example.com", "employee@example.com", "member@example.com", "faculty@example.com",
+                "staff@example.com", "alum@example.com", "affiliate@example.com"));
+        tabUser("sd-long-name", "Maximiliaan-Alexander", "van den Heuvel tot Beichlingen-Westerhuis",
+                user -> link(user, "example.com", "employee"));
+        tabUser("sd-diacritics", "Zoë", "Ångström-Ñuñez", user -> link(user, "example.com", "student"));
+        //Blocks: lifted, lifted and blocked again, and blocked by another institution
+        User unblocked = tabUser("sd-unblocked", "Okke", "Vrij", user -> link(user, "example.com", "student"));
+        liftedBlock(unblocked.getId());
+        User reblocked = tabUser("sd-reblocked", "Herman", "Herhaling", user -> link(user, "example.com", "student"));
+        liftedBlock(reblocked.getId());
+        insertBlock(reblocked.getId(), INSTITUTION_GUID);
+        User blockedElsewhere = tabUser("sd-blocked-elsewhere", "Elza", "Elders",
+                user -> link(user, "example.com", "employee"));
+        insertBlock(blockedElsewhere.getId(), "other-institution-guid");
+
+        //Only a role in Invite: without anything else, and with everything but a linked account of example.com
+        tabUser("sd-guest", "Gijs", "Gast", "surfguest.nl", user -> {
+        });
+        User blockedGuest = tabUser("sd-guest-blocked", "Greet", "Geblokkeerd", user -> {
+            link(user, "other.org", "employee");
+            allMfaMethods(user);
+        });
+        insertBlock(blockedGuest.getId(), INSTITUTION_GUID);
+
+        //Not in the user overview: no linked account, and no role or only a role of another institution
+        tabUser("sd-no-role", "Nina", "Niemand", user -> {
+        });
+        tabUser("sd-other-institution-role", "Otto", "Overkant", user -> link(user, "other.org", "student"));
+    }
+
+    private User tabUser(String uid, String givenName, String familyName, Consumer<User> customizer) {
+        return tabUser(uid, givenName, familyName, "eduid.nl", customizer);
+    }
+
+    private User tabUser(String uid, String givenName, String familyName, String schacHomeOrganization,
+                         Consumer<User> customizer) {
+        User user = new User(uid, uid + "@example.com", givenName, givenName, familyName, schacHomeOrganization, "en",
+                (String) null, null);
+        user.addActivity(ActivityEvent.ACCOUNT_CREATED, Map.of("institution", "idin"));
+        customizer.accept(user);
+        return userRepository.save(user);
+    }
+
+    private void link(User user, String organization, String... affiliations) {
+        Date now = new Date();
+        Date expires = new Date(now.getTime() + 180L * 24 * 3600 * 1000);
+        user.getLinkedAccounts().add(new LinkedAccount("https://idp." + organization, organization,
+                user.getUid() + "@" + organization, "subject-" + user.getUid(), user.getGivenName(), user.getFamilyName(),
+                List.of(affiliations), List.of(), true, now, expires));
+        user.addActivity(ActivityEvent.INSTITUTION_LINKED, Map.of("institution", organization));
+    }
+
+    private void verify(User user, IdpScoping idpScoping, String... affiliations) {
+        ControlCode controlCode = new ControlCode(user.getGivenName(), user.getFamilyName(), "11 Mar 1987");
+        controlCode.setDocumentId("QWERTY");
+        ExternalLinkedAccount account = attributeMapper.createFromControlCode(controlCode);
+        ReflectionTestUtils.setField(account, "idpScoping", idpScoping);
+        //Needed for validated names with idin
+        ReflectionTestUtils.setField(account, "initials", user.getGivenName().substring(0, 1));
+        account.setSchacHomeOrganization("example.com");
+        account.setAffiliations(List.of(affiliations));
+        user.getExternalLinkedAccounts().add(account);
+        user.addActivity(ActivityEvent.IDENTITY_VERIFIED, Map.of("institution", idpScoping.name()));
+    }
+
+    private void allMfaMethods(User user) {
+        user.getSurfSecureId().put(SURFSecureID.PHONE_VERIFIED, "+31612345678");
+        user.setPublicKeyCredentials(new ArrayList<>(List.of(
+                new PublicKeyCredentials("id-" + user.getUid(), "credential-" + user.getUid(), "Passkey"))));
+        ReflectionTestUtils.setField(user, "password", "{bcrypt}seed-password-hash");
+    }
+
+    private void liftedBlock(String userId) {
+        insertBlock(userId, INSTITUTION_GUID);
+        assertTrue(accountBlockRepository.unblock(userId, INSTITUTION_GUID,
+                new AccountBlock.Actor("actor", "actor@example.com", "Actor"), "Resolved"));
     }
 
     private void confirmIdentityOfMdoe() {

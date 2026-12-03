@@ -97,6 +97,8 @@ public class ServiceDeskController {
             Authentication authentication,
             @RequestParam(value = "query", required = false) String query,
             @RequestParam(value = "mfa", required = false) List<String> mfaMethods,
+            @RequestParam(value = "affiliation", required = false) List<String> affiliations,
+            HttpServletRequest request,
             @RequestParam(value = "blocked", required = false) Boolean blocked,
             @RequestParam(value = "sort", required = false, defaultValue = "name") String sort,
             @RequestParam(value = "direction", required = false, defaultValue = "asc") String direction,
@@ -107,16 +109,28 @@ public class ServiceDeskController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         InstitutionScope scope = institutionScope(serviceDeskMember);
+        //Not bound as List, as that splits on a comma, which can be part of the name of a role
+        String[] roles = request.getParameterValues("role");
+        ServiceDeskUserFilter filter = new ServiceDeskUserFilter(query, mfaMethods, affiliations,
+                roles == null ? List.of() : List.of(roles), blocked);
         //The users with a role are part of the query, so the filters, sorting, total and paging include them
-        ServiceDeskUserSearchResult result = serviceDeskUserRepository.search(scope.scope(), query, mfaMethods, blocked, sort, !"desc".equalsIgnoreCase(direction), page, size);
+        return ResponseEntity.ok(serviceDeskUserRepository.search(scope.scope(), scope.rolesByEppn(), filter, sort,
+                !"desc".equalsIgnoreCase(direction), page, size));
+    }
 
-        if (scope.rolesByEppn().isEmpty()) {
-            return ResponseEntity.ok(result);
-        }
-        List<ServiceDeskUser> users = result.users().stream()
-                .map(user -> user.withRoles(scope.rolesByEppn().getOrDefault(user.eduPersonPrincipalName(), List.of())))
-                .toList();
-        return ResponseEntity.ok(new ServiceDeskUserSearchResult(users, result.total(), result.page(), result.pageSize()));
+    @GetMapping("/roles")
+    @Operation(summary = "Roles",
+            description = "The names of the roles in Invite of the institution of the logged in service desk member")
+    public ResponseEntity<List<String>> roles(Authentication authentication) {
+        String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
+        ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
+        return ResponseEntity.ok(institutionScope(serviceDeskMember).rolesByEppn().values().stream()
+                .flatMap(List::stream)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList());
     }
 
     private InstitutionScope institutionScope(ExternalUser serviceDeskMember) {

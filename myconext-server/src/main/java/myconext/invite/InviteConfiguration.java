@@ -3,6 +3,7 @@ package myconext.invite;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 import java.time.Duration;
 
@@ -14,9 +15,10 @@ public class InviteConfiguration {
                          @Value("${invite.password}") String password,
                          @Value("${invite.base_url}") String baseUrl,
                          @Value("${invite.cache_minutes}") long cacheMinutes,
-                         @Value("${invite.enabled}") boolean enabled) {
+                         @Value("${invite.enabled}") boolean enabled,
+                         Environment environment) {
         return enabled ? new RemoteInvite(userName, password, baseUrl, Duration.ofMinutes(cacheMinutes)) :
-                new MockInvite();
+                new MockInvite(environment);
     }
 
 }

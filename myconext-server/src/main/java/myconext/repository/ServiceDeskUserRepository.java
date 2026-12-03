@@ -13,6 +13,7 @@ import myconext.model.ServiceDeskUser;
 import myconext.model.ServiceDeskStats;
 import myconext.model.ProvisionedLinkedAccount;
 import myconext.model.ServiceDeskUserDetail;
+import myconext.model.ServiceDeskUserFilter;
 import myconext.model.ServiceDeskUserSearchResult;
 import myconext.model.User;
 import myconext.tiqr.SURFSecureID;
@@ -43,6 +44,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -73,17 +76,13 @@ public class ServiceDeskUserRepository {
     }
 
     /**
-     * @param scope                 only the users in scope of the service desk member are returned
-     * @param queryString           the name, email or uid of the user, every word must match
-     * @param mfaMethods            {@link ServiceDeskUser#MFA_APP} and / or {@link ServiceDeskUser#MFA_PASSKEY}, a user must have at least one
-     * @param blocked               null for all users, otherwise only the users with or without an active block for
-     *                              the institution
-     * @param sortBy                name or email
+     * @param scope       only the users in scope of the service desk member are returned
+     * @param rolesByEppn the names of the roles of the institution in Invite, by eduperson_principal_name
+     * @param sortBy      name or email
      */
     public ServiceDeskUserSearchResult search(ServiceDeskScope scope,
-                                              String queryString,
-                                              List<String> mfaMethods,
-                                              Boolean blocked,
+                                              Map<String, List<String>> rolesByEppn,
+                                              ServiceDeskUserFilter filter,
                                               String sortBy,
                                               boolean ascending,
                                               int page,
@@ -92,20 +91,25 @@ public class ServiceDeskUserRepository {
             //Never return all users
             return new ServiceDeskUserSearchResult(List.of(), 0, page, pageSize);
         }
-        String schacHomeOrganization = scope.schacHomeOrganization();
         int size = Math.max(1, Math.min(pageSize, MAX_PAGE_SIZE));
         int pageNumber = Math.max(0, page);
 
         List<Criteria> criteria = new ArrayList<>();
         criteria.add(institutionCriteria(scope));
-        criteria.addAll(searchCriteria(queryString));
-        if (!CollectionUtils.isEmpty(mfaMethods)) {
-            criteria.add(mfaCriteria(mfaMethods));
+        criteria.addAll(searchCriteria(filter.query(), scope.institutionGuid()));
+        if (!CollectionUtils.isEmpty(filter.mfaMethods())) {
+            criteria.add(mfaCriteria(filter.mfaMethods()));
+        }
+        if (!CollectionUtils.isEmpty(filter.affiliations())) {
+            criteria.add(affiliationCriteria(filter.affiliations(), scope.schacHomeOrganization()));
+        }
+        if (!CollectionUtils.isEmpty(filter.roles())) {
+            criteria.add(roleCriteria(filter.roles(), rolesByEppn));
         }
         //The number of blocked users of an institution is small, so they are fetched to filter and flag the users
         Set<String> blockedUserIds = accountBlockRepository.blockedUserIds(scope.institutionGuid());
-        if (blocked != null) {
-            criteria.add(blocked ? Criteria.where("_id").in(blockedUserIds) : Criteria.where("_id").nin(blockedUserIds));
+        if (filter.blocked() != null) {
+            criteria.add(filter.blocked() ? Criteria.where("_id").in(blockedUserIds) : Criteria.where("_id").nin(blockedUserIds));
         }
         Query query = new Query(new Criteria().andOperator(criteria))
                 .collation(CASE_INSENSITIVE);
@@ -119,7 +123,8 @@ public class ServiceDeskUserRepository {
         List<User> users = mongoTemplate.find(query.with(PageRequest.of(pageNumber, size, sort)), User.class);
 
         List<ServiceDeskUser> result = users.stream()
-                .map(user -> toServiceDeskUser(user, schacHomeOrganization, blockedUserIds.contains(user.getId())))
+                .map(user -> toServiceDeskUser(user, scope, blockedUserIds.contains(user.getId()))
+                        .withRoles(roles(user, rolesByEppn)))
                 .toList();
         return new ServiceDeskUserSearchResult(result, total, pageNumber, size);
     }
@@ -144,18 +149,77 @@ public class ServiceDeskUserRepository {
         return new Criteria().orOperator(criteria.toArray(Criteria[]::new));
     }
 
-    private List<Criteria> searchCriteria(String queryString) {
+    private List<Criteria> searchCriteria(String queryString, String institutionGuid) {
         if (!StringUtils.hasText(queryString)) {
             return List.of();
         }
         return List.of(queryString.trim().split("\\s+")).stream()
                 .map(word -> {
                     Pattern contains = Pattern.compile(Pattern.quote(word), Pattern.CASE_INSENSITIVE);
-                    return new Criteria().orOperator(SEARCH_FIELDS.stream()
+                    List<Criteria> fields = new ArrayList<>(SEARCH_FIELDS.stream()
                             .map(field -> Criteria.where(field).regex(contains))
-                            .toArray(Criteria[]::new));
+                            .toList());
+                    if (StringUtils.hasText(institutionGuid)) {
+                        //Only the eduIDs of the institution, those of other institutions are not disclosed
+                        fields.add(Criteria.where("eduIDS").elemMatch(new Criteria().andOperator(
+                                Criteria.where("value").regex(contains),
+                                new Criteria().orOperator(
+                                        Criteria.where("serviceInstutionGuid").is(institutionGuid),
+                                        Criteria.where("services.institutionGuid").is(institutionGuid)))));
+                    }
+                    return new Criteria().orOperator(fields.toArray(Criteria[]::new));
                 })
                 .toList();
+    }
+
+    /**
+     * The affiliations are matched on the linked accounts of the institution, with or without scope (student@domain)
+     */
+    private Criteria affiliationCriteria(List<String> affiliations, String schacHomeOrganization) {
+        String organization = schacHomeOrganization.trim().toLowerCase(Locale.ROOT);
+        List<Criteria> criteria = new ArrayList<>();
+        List<String> names = affiliations.stream()
+                .filter(affiliation -> !ServiceDeskUser.AFFILIATION_NOT_LINKED.equals(affiliation))
+                .flatMap(affiliation -> "employee".equals(affiliation) ? Stream.of("employee", "staff") : Stream.of(affiliation))
+                .toList();
+        if (!names.isEmpty()) {
+            Pattern pattern = Pattern.compile("^(" + names.stream().map(Pattern::quote).collect(Collectors.joining("|")) +
+                    ")(@.*)?$", Pattern.CASE_INSENSITIVE);
+            criteria.add(linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations").regex(pattern)));
+            criteria.add(linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations").regex(pattern)));
+        }
+        if (affiliations.contains(ServiceDeskUser.AFFILIATION_NOT_LINKED)) {
+            criteria.add(new Criteria().norOperator(
+                    linkedAccountWith("linkedAccounts", organization, Criteria.where("eduPersonAffiliations.0").exists(true)),
+                    linkedAccountWith("externalLinkedAccounts", organization, Criteria.where("affiliations.0").exists(true))));
+        }
+        return new Criteria().orOperator(criteria.toArray(Criteria[]::new));
+    }
+
+    private Criteria linkedAccountWith(String field, String organization, Criteria criteria) {
+        return Criteria.where(field).elemMatch(new Criteria().andOperator(
+                Criteria.where("schacHomeOrganization").is(organization), criteria));
+    }
+
+    /**
+     * The roles are stored in Invite, so the users are selected by the eduperson_principal_name (uid@schac_home) of
+     * the users that have one of the roles
+     */
+    private Criteria roleCriteria(List<String> roles, Map<String, List<String>> rolesByEppn) {
+        Map<String, List<String>> uidsByOrganization = rolesByEppn.entrySet().stream()
+                .filter(entry -> entry.getKey().lastIndexOf('@') > 0)
+                .filter(entry -> entry.getValue().stream().anyMatch(roles::contains))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.groupingBy(eppn -> eppn.substring(eppn.lastIndexOf('@') + 1),
+                        Collectors.mapping(eppn -> eppn.substring(0, eppn.lastIndexOf('@')), Collectors.toList())));
+        if (uidsByOrganization.isEmpty()) {
+            return Criteria.where("_id").exists(false);
+        }
+        return new Criteria().orOperator(uidsByOrganization.entrySet().stream()
+                .map(entry -> new Criteria().andOperator(
+                        Criteria.where("uid").in(entry.getValue()),
+                        Criteria.where("schacHomeOrganization").is(entry.getKey())))
+                .toArray(Criteria[]::new));
     }
 
     private Criteria mfaCriteria(List<String> mfaMethods) {
@@ -261,7 +325,7 @@ public class ServiceDeskUserRepository {
      * The name as provided by the linked account of the user at the institution
      */
     private String institutionName(User user, String schacHomeOrganization,
-                                   java.util.function.Function<ProvisionedLinkedAccount, String> name) {
+                                   Function<ProvisionedLinkedAccount, String> name) {
         return Stream.concat(
                         user.getLinkedAccounts().stream()
                                 .filter(account -> schacHomeOrganization.equalsIgnoreCase(account.getSchacHomeOrganization()))
@@ -367,15 +431,34 @@ public class ServiceDeskUserRepository {
         return activities;
     }
 
-    private ServiceDeskUser toServiceDeskUser(User user, String schacHomeOrganization, boolean blocked) {
+    private ServiceDeskUser toServiceDeskUser(User user, ServiceDeskScope scope, boolean blocked) {
         String name = String.join(" ",
                 Stream.of(StringUtils.hasText(user.getChosenName()) ? user.getChosenName() : user.getGivenName(),
                                 user.getFamilyName())
                         .filter(StringUtils::hasText)
                         .toList());
-        return new ServiceDeskUser(user.getId(), user.getUid(), name, user.getEmail(), blocked,
-                mfaMethods(user), affiliations(user, schacHomeOrganization), List.of(),
+        return new ServiceDeskUser(user.getId(), user.getUid(), eduId(user, scope.institutionGuid()), name,
+                user.getEmail(), blocked, mfaMethods(user), affiliations(user, scope.schacHomeOrganization()), List.of(),
                 user.getEduPersonPrincipalName());
+    }
+
+    /**
+     * @return the eduID targeted to the institution, or the uid of the user if there is none
+     */
+    private String eduId(User user, String institutionGuid) {
+        if (!StringUtils.hasText(institutionGuid)) {
+            return user.getUid();
+        }
+        return user.getEduIDS().stream()
+                .filter(eduID -> institutionGuid.equals(eduID.getServiceInstutionGuid()) ||
+                        eduID.getServices().stream().anyMatch(service -> institutionGuid.equals(service.getInstitutionGuid())))
+                .map(EduID::getValue)
+                .findFirst()
+                .orElse(user.getUid());
+    }
+
+    private List<String> roles(User user, Map<String, List<String>> rolesByEppn) {
+        return rolesByEppn.getOrDefault(user.getEduPersonPrincipalName(), List.of());
     }
 
     private List<String> mfaMethods(User user) {

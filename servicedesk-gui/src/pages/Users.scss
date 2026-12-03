@@ -26,7 +26,52 @@
         font-weight: var(--font-weight-normal);
     }
 
+    &__active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 3);
+        align-items: center;
+    }
+
+    &__active-label {
+        font-weight: var(--font-weight-medium);
+    }
+
+    &__active-filter {
+        gap: calc(var(--spacing) * 2);
+        height: auto;
+        max-width: 100%;
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+        font-size: var(--text-sm-font-size);
+
+        > span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    &__remove-filter {
+        display: inline-flex;
+        flex: none;
+        cursor: pointer;
+    }
+
+    &__clear-filters {
+        padding: 0;
+        color: var(--foreground);
+        text-decoration: underline;
+    }
+
+    &__result-count {
+        margin-left: auto;
+        color: var(--muted-foreground);
+        font-size: var(--text-sm-font-size);
+    }
+
     &__table {
+        // fixed column widths. Below the minimum width the table scrolls, so the entire ID stays visible
+        table-layout: fixed;
+        min-width: 75rem;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background-color: var(--card);
@@ -36,13 +81,40 @@
             padding: calc(var(--spacing) * 3);
         }
 
+        th {
+            background-color: var(--muted);
+            white-space: normal;
+        }
+
         td {
             height: calc(var(--spacing) * 16);
         }
+    }
 
-        // multiple badges next to each other
-        [data-slot='badge'] + [data-slot='badge'] {
-            margin-left: var(--spacing);
+    // together 100%
+    &__column {
+        &--name {
+            width: 14%;
+        }
+
+        &--email {
+            width: 20%;
+        }
+
+        &--mfa {
+            width: 14%;
+        }
+
+        &--affiliations {
+            width: 16%;
+        }
+
+        &--roles {
+            width: 14%;
+        }
+
+        &--id {
+            width: 22%;
         }
     }
 
@@ -56,10 +128,6 @@
         align-items: center;
         font: inherit;
         cursor: pointer;
-    }
-
-    &__name {
-        max-width: 14rem;
     }
 
     &__name-text {
@@ -77,6 +145,31 @@
     &__blocked {
         flex: none;
         color: var(--destructive);
+    }
+
+    &__filter-options {
+        width: max-content;
+        max-width: 24rem;
+    }
+
+    &__badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing);
+    }
+
+    &__role {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__id {
+        white-space: nowrap;
+    }
+
+    &__email {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     &__empty {

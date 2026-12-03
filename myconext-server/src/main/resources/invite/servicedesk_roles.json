@@ -1,0 +1,26 @@
+{
+  "8017e83f-bca7-e911-90f2-0050569571ea": {
+    "mdoe@surfguest.nl": ["Service Desk Admins"],
+    "1234567890@surfguest.nl": ["Guests"],
+    "seed0@eduid.nl": ["Admins"],
+    "seed1@eduid.nl": ["Editors", "Readers"],
+    "seed2@eduid.nl": ["Admins", "Editors", "Guests", "Readers", "Researchers", "Teachers"],
+    "seed3@eduid.nl": ["Guest researchers of the Faculty of Electrical Engineering, Mathematics and Computer Science"],
+    "seed5@eduid.nl": ["Teachers"],
+    "seed8@eduid.nl": ["Library", "Wiki"],
+    "seed12@eduid.nl": ["Students"],
+    "seed25@eduid.nl": ["Guests"],
+    "seed26@eduid.nl": ["Researchers", "Wiki"],
+    "seed27@eduid.nl": ["External examiners"],
+    "sd-verified-roles@eduid.nl": ["Contractors", "Library"],
+    "sd-multi-linked@eduid.nl": ["Researchers"],
+    "sd-all-mfa@eduid.nl": ["Admins"],
+    "sd-reblocked@eduid.nl": ["Students", "Wiki"],
+    "sd-guest@surfguest.nl": ["Guests"],
+    "sd-guest-blocked@eduid.nl": ["Contractors", "Guests", "Library"]
+  },
+  "other-institution-guid": {
+    "sd-other-institution-role@eduid.nl": ["Admins"],
+    "seed4@eduid.nl": ["Not visible"]
+  }
+}

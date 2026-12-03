@@ -41,6 +41,8 @@ export const convertUserControlCode = (
 export type ServiceDeskUser = {
     id: string;
     uid: string;
+    // the eduID targeted to the institution of the service desk member, or the uid if there is none
+    eduId: string;
     name: string;
     email: string;
     blocked: boolean;
@@ -59,6 +61,8 @@ export type ServiceDeskUserSearchResult = {
 export type UserSearchParams = {
     query?: string;
     mfa?: string[];
+    affiliation?: string[];
+    role?: string[];
     blocked?: boolean;
     sort?: 'name' | 'email';
     direction?: 'asc' | 'desc';
@@ -66,7 +70,16 @@ export type UserSearchParams = {
     size?: number;
 };
 
-export const searchUsers = ({ mfa = [], ...params }: UserSearchParams) => {
+// the names of the roles in Invite of the institution of the service desk member
+export const getRoles = () =>
+    apiFetch<string[]>('/myconext/api/servicedesk/roles');
+
+export const searchUsers = ({
+    mfa = [],
+    affiliation = [],
+    role = [],
+    ...params
+}: UserSearchParams) => {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
         if (value !== undefined && value !== '') {
@@ -74,6 +87,8 @@ export const searchUsers = ({ mfa = [], ...params }: UserSearchParams) => {
         }
     });
     mfa.forEach((method) => searchParams.append('mfa', method));
+    affiliation.forEach((value) => searchParams.append('affiliation', value));
+    role.forEach((value) => searchParams.append('role', value));
     return apiFetch<ServiceDeskUserSearchResult>(
         `/myconext/api/servicedesk/users?${searchParams.toString()}`,
     );
