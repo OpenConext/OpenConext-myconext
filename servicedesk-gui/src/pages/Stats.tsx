@@ -57,6 +57,9 @@ export const Stats = () => {
     const [stats, setStats] = useState<ServiceDeskStats>();
     const [error, setError] = useState(false);
     const dark = useAppStore((state) => state.dark);
+    const organization = useAppStore(
+        (state) => state.user?.schacHomeOrganization,
+    );
     const GRID = dark ? GRID_DARK : GRID_LIGHT;
     const textColor = dark ? '#f5f5f4' : '#0a0a0a';
 
@@ -142,7 +145,15 @@ export const Stats = () => {
 
     return (
         <main className="page-main">
-            <PageHeader wide>{I18n.t('navigation.stats')}</PageHeader>
+            <PageHeader
+                wide
+                subtitle={
+                    organization &&
+                    I18n.t('stats.description', { organization })
+                }
+            >
+                {I18n.t('navigation.stats')}
+            </PageHeader>
             <div className="stats__content">
                 <section className="stats__card">
                     <div className="stats__heading">

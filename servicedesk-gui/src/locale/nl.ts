@@ -66,6 +66,8 @@ const nl = {
         stats: 'Statistieken bekijken',
     },
     stats: {
+        description:
+            'Getoond worden de eduID accounts die gelinkt zijn aan {{organization}}.',
         accountsOverTime: 'Accounts in de tijd',
         total: 'Totaal aantal accounts',
         added: 'Nieuwe accounts',

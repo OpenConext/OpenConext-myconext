@@ -66,6 +66,7 @@ const en = {
         stats: 'View statistics',
     },
     stats: {
+        description: 'Shown are the eduID accounts linked to {{organization}}.',
         accountsOverTime: 'Accounts over time',
         total: 'Total accounts',
         added: 'New accounts',
