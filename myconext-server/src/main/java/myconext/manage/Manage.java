@@ -59,8 +59,10 @@ public interface Manage {
 
     default ServiceProvider serviceProvider(Map<String, Object> map) {
         RemoteProvider remoteProvider = remoteProvider(map);
-        return new ServiceProvider(remoteProvider,
+        ServiceProvider serviceProvider = new ServiceProvider(remoteProvider,
                 metaDataFields(map).get("coin:application_url"));
+        serviceProvider.setCoinInstitutionGuid(metaDataFields(map).get("coin:institution_guid"));
+        return serviceProvider;
     }
 
     @SuppressWarnings("unchecked")

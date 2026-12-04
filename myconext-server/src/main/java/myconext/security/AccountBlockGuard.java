@@ -54,11 +54,13 @@ public class AccountBlockGuard {
     }
 
     private Set<String> institutionGuids(Set<String> entityIds) {
-        //Manage is held in memory, so this does not call a remote service
+        //Manage is cached in memory, only an unknown entityId is fetched from Manage
         return entityIds.stream()
                 .map(manage::findServiceProviderByEntityId)
                 .flatMap(Optional::stream)
-                .map(ServiceProvider::getInstitutionGuid)
+                //Both, as the eduIDInstitutionGuid of a service may differ from its coin:institution_guid
+                .flatMap(serviceProvider -> Stream.of(
+                        serviceProvider.getInstitutionGuid(), serviceProvider.getCoinInstitutionGuid()))
                 .filter(StringUtils::hasText)
                 .collect(LinkedHashSet::new, Set::add, Set::addAll);
     }

@@ -55,7 +55,8 @@
         "name:en": "Google RUG",
         "name:nl": "Google Groningen",
         "OrganizationName:en": "GOOGLE",
-        "eduIDInstitutionGuid": "nice"
+        "eduIDInstitutionGuid": "nice",
+        "coin:institution_guid": "5d1c1b3e-7a0f-4c55-9a36-0d3c1f4b8e21"
       }
     }
   },

@@ -145,6 +145,22 @@ class AccountBlockLoginTest extends AbstractIntegrationTest {
                 accountBlockGuard.blockingInstitution(user, samlAuthenticationRequest));
     }
 
+    @Test
+    void bothInstitutionGuidsOfAServiceAreChecked() {
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        //This service has an eduIDInstitutionGuid that differs from its coin:institution_guid
+        SamlAuthenticationRequest samlAuthenticationRequest = new SamlAuthenticationRequest("id", "https://issuer",
+                "https://acs", null, "google.com/a/rug.nl", false, false, List.of());
+
+        for (String institutionGuid : List.of("5d1c1b3e-7a0f-4c55-9a36-0d3c1f4b8e21", "nice")) {
+            block(user, institutionGuid);
+            assertEquals(Optional.of(institutionGuid),
+                    accountBlockGuard.blockingInstitution(user, samlAuthenticationRequest));
+            assertTrue(accountBlockRepository.unblock(user.getId(), institutionGuid, actor(), null));
+        }
+        assertTrue(accountBlockGuard.blockingInstitution(user, samlAuthenticationRequest).isEmpty());
+    }
+
     private String assertBlocked(Response response) {
         assertEquals(302, response.getStatusCode());
         String location = response.getHeader("Location");

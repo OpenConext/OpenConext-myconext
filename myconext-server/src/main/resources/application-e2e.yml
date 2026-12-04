@@ -3,3 +3,8 @@
 oidc:
   # The OIDC mock of the tiqr-mock application plays the institution login
   base-url: http://localhost:8088
+
+# The tests send unsigned AuthnRequests, as there is no private key for the SP metadata. A signature that is present
+# is still verified
+feature:
+  requires_signed_authn_request: false
