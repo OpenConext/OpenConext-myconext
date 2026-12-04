@@ -167,13 +167,32 @@ public class ServiceDeskController {
     private InstitutionScope institutionScope(ExternalUser serviceDeskMember) {
         String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
         //The roles in Invite and the account blocks are coupled to the organization GUID of the institution in Manage
-        String institutionGuid = StringUtils.hasText(schacHomeOrganization) ?
-                manage.findIdentityProviderByDomainName(schacHomeOrganization)
-                        .map(IdentityProvider::getInstitutionGuid)
-                        .filter(StringUtils::hasText)
-                        .orElse(null) : null;
-        Map<String, List<String>> rolesByEppn = institutionGuid != null ?
-                invite.rolesByOrganizationGUID(institutionGuid) : Map.of();
+        String institutionGuid = null;
+        if (StringUtils.hasText(schacHomeOrganization)) {
+            LOG.info(String.format("Asking Manage for the identity provider with domain name %s", schacHomeOrganization));
+            Optional<IdentityProvider> identityProvider = manage.findIdentityProviderByDomainName(schacHomeOrganization);
+            LOG.info(identityProvider
+                    .map(idp -> String.format("Manage returned identity provider %s for domain name %s",
+                            idp.getEntityId(), schacHomeOrganization))
+                    .orElseGet(() -> String.format("Manage returned no identity provider for domain name %s",
+                            schacHomeOrganization)));
+            institutionGuid = identityProvider
+                    .map(IdentityProvider::getInstitutionGuid)
+                    .filter(StringUtils::hasText)
+                    .orElse(null);
+        } else {
+            LOG.info(String.format("No schacHomeOrganization for service desk member %s", serviceDeskMember.getEmail()));
+        }
+        Map<String, List<String>> rolesByEppn = Map.of();
+        if (institutionGuid != null) {
+            LOG.info(String.format("Asking Invite for the roles of the organization with institutionGuid %s", institutionGuid));
+            rolesByEppn = invite.rolesByOrganizationGUID(institutionGuid);
+            LOG.info(String.format("Invite returned %s users with a role for institutionGuid %s",
+                    rolesByEppn.size(), institutionGuid));
+        } else {
+            LOG.info(String.format("No institutionGuid for schacHomeOrganization %s of service desk member %s",
+                    schacHomeOrganization, serviceDeskMember.getEmail()));
+        }
         return new InstitutionScope(new ServiceDeskScope(schacHomeOrganization, institutionGuid, roleUids(rolesByEppn)),
                 rolesByEppn);
     }
