@@ -205,6 +205,11 @@ const nl: AppTranslation = {
             CONTROL_CODE_REJECTED: 'Controlecode afgekeurd door de servicedesk',
             SERVICE_REMOVED: 'Inloggegevens van {{service}} verwijderd',
             TOKENS_REMOVED: 'Toegang van een dienst ingetrokken',
+            BLOCKED_ACCOUNT:
+                'Toegang tot de diensten van een instelling geblokkeerd door de servicedesk',
+            DEBLOCKED_ACCOUNT:
+                'Blokkade van de diensten van een instelling opgeheven door de servicedesk',
+            MFA_RESET: 'Meerstapsverificatie gereset door de servicedesk',
             SERVICE_FIRST_LOGIN: 'Eerste keer ingelogd bij {{service}}',
             SERVICE_LAST_LOGIN: 'Laatst ingelogd bij {{service}}',
         },

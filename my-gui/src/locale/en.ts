@@ -202,6 +202,11 @@ const en: AppTranslation = {
             CONTROL_CODE_REJECTED: 'Service desk control code rejected',
             SERVICE_REMOVED: 'Login details of {{service}} removed',
             TOKENS_REMOVED: 'Access of a service revoked',
+            BLOCKED_ACCOUNT:
+                'Access to the services of an institution blocked by its service desk',
+            DEBLOCKED_ACCOUNT:
+                'Block on the services of an institution lifted by its service desk',
+            MFA_RESET: 'Multi-factor authentication reset by the service desk',
             SERVICE_FIRST_LOGIN: 'First login at {{service}}',
             SERVICE_LAST_LOGIN: 'Latest login at {{service}}',
         },

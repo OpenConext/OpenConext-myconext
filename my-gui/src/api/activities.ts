@@ -24,6 +24,10 @@ export type ActivityEvent =
     | 'CONTROL_CODE_REJECTED'
     | 'SERVICE_REMOVED'
     | 'TOKENS_REMOVED'
+    // recorded by the service desk of an institution
+    | 'BLOCKED_ACCOUNT'
+    | 'DEBLOCKED_ACCOUNT'
+    | 'MFA_RESET'
     // never recorded by the server, derived on the client from the user data
     | 'SERVICE_FIRST_LOGIN'
     | 'SERVICE_LAST_LOGIN';

@@ -14,6 +14,10 @@ server:
 # do not inherit the properties of AbstractIntegrationTest, but they do get this file.
 sp_entity_id: https://engine.test.surfconext.nl/authentication/sp/metadata
 account_metadata_url: file:src/test/resources/saml/engine-test-sp-metadata.xml
+# The tests send unsigned AuthnRequests, as there is no private key for the SP metadata above. A signature that is
+# present is still verified, see UserControllerTest#samlRequestForgedSignature
+feature:
+  requires_signed_authn_request: false
 spring:
   main:
     lazy-initialization: true
