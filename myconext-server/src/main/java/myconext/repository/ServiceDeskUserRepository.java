@@ -94,8 +94,10 @@ public class ServiceDeskUserRepository {
         int size = Math.max(1, Math.min(pageSize, MAX_PAGE_SIZE));
         int pageNumber = Math.max(0, page);
 
+        //The number of blocked users of an institution is small, so they are fetched to filter and flag the users
+        Set<String> blockedUserIds = accountBlockRepository.blockedUserIds(scope.institutionGuid());
         List<Criteria> criteria = new ArrayList<>();
-        criteria.add(institutionCriteria(scope));
+        criteria.add(institutionCriteria(scope, blockedUserIds));
         criteria.addAll(searchCriteria(filter.query(), scope.institutionGuid()));
         if (!CollectionUtils.isEmpty(filter.mfaMethods())) {
             criteria.add(mfaCriteria(filter.mfaMethods()));
@@ -106,8 +108,6 @@ public class ServiceDeskUserRepository {
         if (!CollectionUtils.isEmpty(filter.roles())) {
             criteria.add(roleCriteria(filter.roles(), rolesByEppn));
         }
-        //The number of blocked users of an institution is small, so they are fetched to filter and flag the users
-        Set<String> blockedUserIds = accountBlockRepository.blockedUserIds(scope.institutionGuid());
         if (filter.blocked() != null) {
             criteria.add(filter.blocked() ? Criteria.where("_id").in(blockedUserIds) : Criteria.where("_id").nin(blockedUserIds));
         }
@@ -136,6 +136,18 @@ public class ServiceDeskUserRepository {
      */
     private Criteria institutionCriteria(ServiceDeskScope scope) {
         return institutionCriteria(scope.schacHomeOrganization(), scope.roleUids());
+    }
+
+    /**
+     * The users with an active block of the institution stay in scope, also after they removed the linked account
+     * or lost the role, otherwise the block could not be found nor lifted while it is still enforced at login
+     */
+    private Criteria institutionCriteria(ServiceDeskScope scope, Set<String> blockedUserIds) {
+        Criteria institution = institutionCriteria(scope);
+        if (CollectionUtils.isEmpty(blockedUserIds)) {
+            return institution;
+        }
+        return new Criteria().orOperator(institution, Criteria.where("_id").in(blockedUserIds));
     }
 
     private Criteria institutionCriteria(String schacHomeOrganization, Collection<String> roleUids) {
@@ -308,7 +320,7 @@ public class ServiceDeskUserRepository {
             return Optional.empty();
         }
         String schacHomeOrganization = scope.schacHomeOrganization();
-        User user = mongoTemplate.findOne(userInScope(id, scope), User.class);
+        User user = mongoTemplate.findOne(userInScope(id, scope, true), User.class);
         if (user == null) {
             return Optional.empty();
         }
@@ -357,14 +369,22 @@ public class ServiceDeskUserRepository {
         if (!scope.isValid() || !StringUtils.hasText(id)) {
             return false;
         }
-        Query query = userInScope(id, scope);
+        //Users only in scope because of a block are not managed by the institution any more
+        Query query = userInScope(id, scope, false);
         Activity activity = new Activity(id, ActivityEvent.MFA_RESET, new Date(), context);
         Update update = new Update().unset("surfSecureId")
                 .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
         return mongoTemplate.updateFirst(query, update, User.class).getMatchedCount() > 0;
     }
 
-    private Query userInScope(String id, ServiceDeskScope scope) {
+    /**
+     * @param blockedInScope if a user with an active block of the institution is in scope, see
+     *                       {@link #institutionCriteria(ServiceDeskScope, Set)}
+     */
+    private Query userInScope(String id, ServiceDeskScope scope, boolean blockedInScope) {
+        if (blockedInScope && accountBlockRepository.isBlocked(id, scope.institutionGuid())) {
+            return new Query(Criteria.where("_id").is(id));
+        }
         return new Query(new Criteria().andOperator(Criteria.where("_id").is(id), institutionCriteria(scope)));
     }
 
@@ -377,7 +397,7 @@ public class ServiceDeskUserRepository {
     public BlockResult block(String id, ServiceDeskScope scope, String reason, AccountBlock.Actor actor,
                              Map<String, String> context) {
         if (!scope.isValid() || !scope.canBlock() || !StringUtils.hasText(id) ||
-                !mongoTemplate.exists(userInScope(id, scope), User.class)) {
+                !mongoTemplate.exists(userInScope(id, scope, true), User.class)) {
             return BlockResult.USER_NOT_FOUND;
         }
         AccountBlock accountBlock = new AccountBlock(id, scope.institutionGuid(), scope.schacHomeOrganization(),
@@ -398,7 +418,7 @@ public class ServiceDeskUserRepository {
     public BlockResult unblock(String id, ServiceDeskScope scope, String removalReason, AccountBlock.Actor actor,
                                Map<String, String> context) {
         if (!scope.isValid() || !scope.canBlock() || !StringUtils.hasText(id) ||
-                !mongoTemplate.exists(userInScope(id, scope), User.class)) {
+                !mongoTemplate.exists(userInScope(id, scope, true), User.class)) {
             return BlockResult.USER_NOT_FOUND;
         }
         if (!accountBlockRepository.unblock(id, scope.institutionGuid(), actor, removalReason)) {

@@ -239,10 +239,14 @@ public abstract class AbstractIntegrationTest implements HasUserRepository {
         return new ClientAuthenticationResponse(linkRequest.getAuthenticationRequestId(), response.then());
     }
 
-    protected Response samlAuthnRequestResponseWithLoa(Cookie cookie, String relayState, String loaLevel) throws IOException {
+    protected String samlAuthnRequestEncoded(String loaLevel) throws IOException {
         String samlRequestTemplate = readFile("authn_request.xml");
         String samlRequest = String.format(samlRequestTemplate, UUID.randomUUID(), issueFormat.format(new Date()), loaLevel);
-        String samlRequestEncoded = deflatedBase64encoded(samlRequest);
+        return deflatedBase64encoded(samlRequest);
+    }
+
+    protected Response samlAuthnRequestResponseWithLoa(Cookie cookie, String relayState, String loaLevel) throws IOException {
+        String samlRequestEncoded = samlAuthnRequestEncoded(loaLevel);
         Map<String, String> queryParams = new HashMap<>();
         queryParams.put("SAMLRequest", samlRequestEncoded);
         if (StringUtils.hasText(relayState)) {

@@ -235,7 +235,11 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         if (!HttpMethod.GET.name().equalsIgnoreCase(request.getMethod())) {
             throw new IllegalArgumentException("Only GET redirect are support. Not: " + request.getMethod());
         }
-        AuthnRequest authnRequest = this.samlService.parseAuthnRequest(samlRequest, true, true);
+        //Verifies the HTTP-Redirect signature (SigAlg / Signature) if present - and requires it if
+        //feature.requires_signed_authn_request - over the raw query string. The Issuer and the RequesterID's are
+        //only trustworthy for e.g. account blocks if the signature is required. Duplicate SAML parameters are rejected,
+        //so the RelayState read above is the signed one.
+        AuthnRequest authnRequest = this.samlService.parseAuthnRequestRedirectBinding(request.getQueryString());
 
         String requesterEntityId = requesterId(authnRequest);
         String issuer = authnRequest.getIssuer().getValue();

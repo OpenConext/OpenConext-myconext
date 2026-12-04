@@ -510,6 +510,31 @@ public class UserControllerTest extends AbstractMailBoxTest {
     }
 
     @Test
+    public void samlRequestForgedSignature() throws IOException {
+        //A signature that is present is always verified, also if signed requests are not required
+        given().redirects().follow(false)
+                .when()
+                .queryParam("SAMLRequest", samlAuthnRequestEncoded(""))
+                .queryParam("SigAlg", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256")
+                .queryParam("Signature", "Zm9yZ2Vk")
+                .get("/saml/guest-idp/SSO")
+                .then()
+                .statusCode(HttpStatus.BAD_REQUEST.value());
+    }
+
+    @Test
+    public void samlRequestDuplicateParameter() throws IOException {
+        //The RelayState read by the filter must be the one that is signed
+        given().redirects().follow(false)
+                .when()
+                .queryParam("SAMLRequest", samlAuthnRequestEncoded(""))
+                .queryParam("RelayState", "first", "second")
+                .get("/saml/guest-idp/SSO")
+                .then()
+                .statusCode(HttpStatus.BAD_REQUEST.value());
+    }
+
+    @Test
     public void relayState() throws IOException {
         User user = user("steve@example.com", "Steve", "Doe", "en");
         String authenticationRequestId = samlAuthnRequest("Nice");

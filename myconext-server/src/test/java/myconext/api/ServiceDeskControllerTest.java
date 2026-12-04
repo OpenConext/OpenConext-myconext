@@ -754,6 +754,70 @@ class ServiceDeskControllerTest
     }
 
     @Test
+    void orphanedBlockCanBeLifted() {
+        confirmIdentityOfMdoe();
+        String id = search(Map.of()).users().getFirst().id();
+        block(id, "Hacking attempt", 200);
+        //The user removes the linked account of the institution, the block is still enforced at login
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        user.getLinkedAccounts().clear();
+        user.getExternalLinkedAccounts().clear();
+        userRepository.save(user);
+        assertTrue(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
+
+        //So the user is still in scope of the institution that blocked the user
+        ServiceDeskUserSearchResult blocked = search(Map.of("blocked", "true"));
+        assertEquals(1, blocked.total());
+        assertEquals(id, blocked.users().getFirst().id());
+        assertTrue(blocked.users().getFirst().blocked());
+        assertEquals(1, search(Map.of("query", "mdoe")).total());
+        assertTrue(detail(id, 200).blocked());
+        //Blocking again is a conflict, not an unknown user
+        block(id, "Again", 409);
+        //The institution does not manage the MFA of a user that is not affiliated any more
+        given()
+                .when()
+                .pathParam("id", id)
+                .put("/myconext/api/servicedesk/users/{id}/reset-mfa")
+                .then()
+                .statusCode(404);
+
+        unblock(id, "Left the institution", 200);
+        assertFalse(accountBlockRepository.isBlocked(id, INSTITUTION_GUID));
+        //Once the block is lifted, the user is out of scope again
+        assertEquals(0, search(Map.of()).total());
+        detail(id, 404);
+        unblock(id, "Again", 404);
+    }
+
+    @Test
+    void orphanedBlockOfOtherInstitution() {
+        //The user has no linked account nor role of the institution of the service desk member
+        String id = userRepository.findOneUserByEmail("mdoe@example.com").getId();
+        detail(id, 404);
+
+        insertBlock(id, "other-institution-guid");
+        detail(id, 404);
+        assertEquals(0, search(Map.of("blocked", "true")).total());
+        unblock(id, "Not ours", 404);
+        assertTrue(accountBlockRepository.isBlocked(id, "other-institution-guid"));
+
+        //A block of the institution itself brings the user in scope
+        insertBlock(id, INSTITUTION_GUID);
+        assertTrue(detail(id, 200).blocked());
+        assertEquals(1, search(Map.of("blocked", "true")).total());
+    }
+
+    private ServiceDeskUserDetail detail(String id, int expectedStatus) {
+        io.restassured.response.Response response = given()
+                .when()
+                .pathParam("id", id)
+                .get("/myconext/api/servicedesk/users/{id}");
+        response.then().statusCode(expectedStatus);
+        return expectedStatus == 200 ? response.as(ServiceDeskUserDetail.class) : null;
+    }
+
+    @Test
     void blocksRemovedWithUser() {
         confirmIdentityOfMdoe();
         User user = userRepository.findOneUserByEmail("mdoe@example.com");
