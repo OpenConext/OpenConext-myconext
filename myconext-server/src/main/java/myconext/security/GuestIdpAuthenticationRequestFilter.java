@@ -229,7 +229,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         String relayState = request.getParameter("RelayState");
 
         if (!StringUtils.hasText(samlRequest)) {
-            //prevent null-pointer and drop dead
+            //prevent null-pointer and drop-dead
             return;
         }
         if (!HttpMethod.GET.name().equalsIgnoreCase(request.getMethod())) {
