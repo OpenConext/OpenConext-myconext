@@ -7,12 +7,14 @@ import './App.scss';
 import { Flash } from './components/Flash';
 import { Footer } from './components/Footer';
 import { TopNavigation } from './components/TopNavigation';
+import { ChangeEmail } from './pages/ChangeEmail';
 import Forbidden from './pages/Forbidden';
 import IdentityCheck from './pages/IdentityCheck';
 import { Login } from './pages/Login';
 import NotFound from './pages/NotFound';
 import { Overview } from './pages/Overview';
 import RefreshRoute from './pages/RefreshRoute';
+import { ResetMfa } from './pages/ResetMfa';
 import { Stats } from './pages/Stats';
 import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
@@ -70,6 +72,14 @@ const App = () => {
                         <Route path="/overview" element={<Overview />} />
                         <Route path="/users" element={<Users />} />
                         <Route path="/users/:id" element={<UserDetail />} />
+                        <Route
+                            path="/users/:id/reset-mfa"
+                            element={<ResetMfa />}
+                        />
+                        <Route
+                            path="/users/:id/change-email"
+                            element={<ChangeEmail />}
+                        />
                         <Route
                             path="/identity-check"
                             element={<IdentityCheck />}

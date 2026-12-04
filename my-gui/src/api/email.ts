@@ -22,6 +22,15 @@ export const verifyEmailCode = (code: string) =>
         keepOnUnauthorized: true,
     });
 
+// confirms a change requested by the service desk of an institution, with the
+// hash from the mailed link. No login needed: 403 for an unknown or expired
+// link, 409 when the address is meanwhile taken
+export const confirmServiceDeskEmail = (hash: string) =>
+    apiFetch<{ email: string }>('/myconext/api/sp/service-desk/confirm-email', {
+        method: 'PUT',
+        body: { hash },
+    });
+
 // confirms the change with the hash from the mailed link or the verified code
 export const confirmEmail = (hash: string) =>
     apiFetch<User>(

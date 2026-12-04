@@ -90,6 +90,10 @@
         gap: calc(var(--spacing) * 3);
         justify-content: flex-end;
         width: 100%;
+
+        &--between {
+            justify-content: space-between;
+        }
     }
 
     .birthday {

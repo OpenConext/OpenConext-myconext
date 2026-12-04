@@ -1,0 +1,43 @@
+.change-email {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+    padding: calc(var(--spacing) * 6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background-color: var(--card);
+    box-shadow:
+        0 1px 3px 0 rgb(0 0 0 / 0.1),
+        0 1px 2px -1px rgb(0 0 0 / 0.1);
+    font-size: var(--text-sm-font-size);
+    line-height: var(--text-sm-line-height);
+
+    &__current {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing);
+
+        span {
+            color: var(--muted-foreground);
+        }
+
+        strong {
+            font-weight: var(--font-weight-medium);
+            overflow-wrap: anywhere;
+        }
+    }
+
+    label,
+    input,
+    [data-slot='field-description'] {
+        font-size: var(--text-sm-font-size);
+        line-height: var(--text-sm-line-height);
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 3);
+        justify-content: flex-end;
+    }
+}

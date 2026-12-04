@@ -190,10 +190,22 @@ export const unblockUser = (id: string, reason: string) =>
         },
     );
 
-export const resetMfa = (id: string) =>
+// sends a link to the new address, the email changes once the user confirms
+export const changeEmail = (id: string, email: string, documentId: string) =>
+    apiFetch(
+        `/myconext/api/servicedesk/users/${encodeURIComponent(id)}/email`,
+        {
+            method: 'PUT',
+            body: { email, documentId },
+        },
+    );
+
+// removes the eduID app of the user, after the identity document is checked
+export const resetMfa = (id: string, documentId: string) =>
     apiFetch(
         `/myconext/api/servicedesk/users/${encodeURIComponent(id)}/reset-mfa`,
         {
             method: 'PUT',
+            body: { documentId },
         },
     );

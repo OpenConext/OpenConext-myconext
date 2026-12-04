@@ -39,6 +39,10 @@
     "en": "Update your eduID email",
     "nl": "Verander je eduID email"
   },
+  "service_desk_update_email": {
+    "en": "Confirm your new eduID email",
+    "nl": "Bevestig je nieuwe eduID email"
+  },
   "change_email_code": {
     "en": "Update your eduID email with code",
     "nl": "Verander je eduID email met een code"

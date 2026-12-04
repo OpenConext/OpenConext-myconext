@@ -14,6 +14,7 @@ export type Config = {
     isAuthenticated?: boolean;
     loginUrlServiceDesk?: string;
     accountBaseUrl?: string;
+    myconextBaseUrl?: string;
 };
 
 export type ControlCode = {

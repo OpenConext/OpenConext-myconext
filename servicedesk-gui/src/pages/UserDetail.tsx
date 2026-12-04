@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { toast } from 'sonner';
 
@@ -33,12 +33,10 @@ import {
     type ServiceDeskUserDetail,
     blockUser,
     getUserDetail,
-    resetMfa,
     unblockUser,
 } from '../api';
 import { BlockUserDialog } from '../components/BlockUserDialog';
 import { PageHeader } from '../components/PageHeader';
-import { ResetMfaDialog } from '../components/ResetMfaDialog';
 import { UnblockUserDialog } from '../components/UnblockUserDialog';
 import I18n from '../locale/I18n';
 import { useAppStore } from '../stores/AppStore';
@@ -48,6 +46,7 @@ import {
     activityText,
     activityType,
 } from '../utils/activity';
+import { userName } from '../utils/user';
 import './UserDetail.scss';
 
 const ACTIVITY_PAGE_SIZE = 5;
@@ -114,13 +113,9 @@ const Field = ({ label, value, verified }: FieldProps) => (
     </div>
 );
 
-const userName = (user: ServiceDeskUserDetail | null) =>
-    [user?.chosenName || user?.givenName, user?.familyName]
-        .filter(Boolean)
-        .join(' ');
-
 export const UserDetail = () => {
     const { id } = useParams();
+    const navigate = useNavigate();
     const [user, setUser] = useState<ServiceDeskUserDetail | null>(null);
     const [failed, setFailed] = useState(false);
     const [type, setType] = useState<ActivityType | 'all'>('all');
@@ -132,10 +127,6 @@ export const UserDetail = () => {
     const institution = useAppStore(
         (state) => state.user?.schacHomeOrganization,
     );
-
-    const [resettingMfa, setResettingMfa] = useState(false);
-    const [resetPending, setResetPending] = useState(false);
-    const [resetFailed, setResetFailed] = useState(false);
 
     // incremented to reload the details of the user
     const [reloads, setReloads] = useState(0);
@@ -173,24 +164,6 @@ export const UserDetail = () => {
             setBlockFailed(true);
         } finally {
             setBlockPending(false);
-        }
-    };
-
-    const reset = async () => {
-        setResetPending(true);
-        setResetFailed(false);
-        try {
-            await resetMfa(id ?? '');
-            toast.success(
-                I18n.t('userDetail.mfaResetToast', { name: userName(user) }),
-            );
-            // reload the details of the user after the MFA methods are reset
-            setReloads((count) => count + 1);
-            setResettingMfa(false);
-        } catch {
-            setResetFailed(true);
-        } finally {
-            setResetPending(false);
         }
     };
 
@@ -284,17 +257,6 @@ export const UserDetail = () => {
                     onClose={() => setBlocking(false)}
                 />
             )}
-            {resettingMfa && (
-                <ResetMfaDialog
-                    name={name}
-                    givenName={user.institutionGivenName}
-                    familyName={user.institutionFamilyName}
-                    isPending={resetPending}
-                    isError={resetFailed}
-                    onConfirm={() => void reset()}
-                    onClose={() => setResettingMfa(false)}
-                />
-            )}
             <div className="user-detail__content">
                 <div className="user-detail__card">
                     <div className="user-detail__row">
@@ -359,10 +321,7 @@ export const UserDetail = () => {
                         {user.mfaMethods.includes('app') && (
                             <Button
                                 variant="link"
-                                onClick={() => {
-                                    setResetFailed(false);
-                                    setResettingMfa(true);
-                                }}
+                                onClick={() => void navigate('reset-mfa')}
                             >
                                 {I18n.t('userDetail.reset')}
                             </Button>
@@ -370,11 +329,13 @@ export const UserDetail = () => {
                     </div>
                     <div className="user-detail__row user-detail__row--action">
                         <Field
-                            label={I18n.t('userDetail.loginCode')}
+                            label={I18n.t('userDetail.email')}
                             value={user.email}
                         />
-                        {/* TODO: changing the email address is implemented later */}
-                        <Button variant="link">
+                        <Button
+                            variant="link"
+                            onClick={() => void navigate('change-email')}
+                        >
                             {I18n.t('userDetail.change')}
                         </Button>
                     </div>

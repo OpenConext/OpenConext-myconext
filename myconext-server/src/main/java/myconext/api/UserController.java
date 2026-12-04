@@ -841,6 +841,35 @@ public class UserController implements UserAuthentication {
         return returnUserResponse(user);
     }
 
+    @Operation(summary = "Confirm email change by the service desk",
+            description = "Confirm an email change requested by a service desk member with the hash from the link sent to " +
+                    "the new address. No login is needed, as the user may not have access to the old address. " +
+                    "Returns the new email, or 409 if it is meanwhile in use")
+    @PutMapping("/sp/service-desk/confirm-email")
+    public ResponseEntity<Map<String, String>> confirmServiceDeskEmail(@RequestBody ConfirmEmailRequest request) {
+        ChangeEmailHash changeEmailHash = changeEmailHashRepository.findByHash(request.hash())
+                .filter(emailHash -> emailHash.getServiceDeskContext() != null && !emailHash.isExpired())
+                .orElseThrow(() -> new ForbiddenException("wrong_hash"));
+        String userId = changeEmailHash.getUserId();
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        String oldEmail = user.getEmail();
+        String newEmail = changeEmailHash.getNewEmail();
+        if (userRepository.findUserByEmail(newEmail).isPresent()) {
+            throw new DuplicateUserEmailException("There already exists a user with email " + newEmail);
+        }
+
+        user.setEmail(newEmail);
+        Map<String, String> context = ActivityContext.of(ActivityContext.EMAIL, newEmail);
+        context.putAll(changeEmailHash.getServiceDeskContext());
+        activityRecorder.record(user, EMAIL_CHANGED, context);
+
+        authenticationRequestRepository.deleteByUserId(userId);
+        changeEmailHashRepository.deleteByUserId(userId);
+
+        mailBox.sendUpdateConfirmationEmail(user, oldEmail, newEmail, false);
+        return ResponseEntity.ok(Map.of("email", newEmail));
+    }
+
     @GetMapping("/sp/outstanding-email-links")
     @Operation(summary = "Get all outstanding change-emails-requests",
             description = "Get all outstanding change-emails-requests for the logged in user")

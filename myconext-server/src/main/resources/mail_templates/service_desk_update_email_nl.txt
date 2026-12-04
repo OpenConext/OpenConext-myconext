@@ -1,0 +1,16 @@
+Bevestig je email
+
+Volg de onderstaande link om je nieuwe eduID email te bevestigen.
+Deze link verloopt over 24 uur en kan maar één keer worden gebruikt.
+
+{{mySurfConextURL}}/confirm-email?h={{hash}}
+
+Bevestig je nieuwe email
+
+Hi {{name}},
+
+De servicedesk van je instelling heeft aangevraagd om de email van je eduID te wijzigen naar dit e-mailadres.
+Je kunt de wijziging bevestigen door de bovenstaande link te volgen.
+Heb je de servicedesk niet gevraagd om je email te wijzigen, dan kun je dit bericht negeren.
+
+{{> footer_nl.txt}}

@@ -679,6 +679,23 @@ const nl: AppTranslation = {
             info: 'Je eduID kon niet worden geverifieerd. De vertrouwde partij die je hebt gekozen heeft een fout teruggemeld.',
         },
     },
+    confirmEmail: {
+        confirm: {
+            title: 'Bevestig je nieuwe e-mailadres',
+            info: 'Bevestig dat dit e-mailadres het nieuwe adres van je eduID is.',
+            button: 'Bevestig e-mailadres',
+        },
+        done: {
+            title: 'Je e-mailadres is gewijzigd',
+            info: 'Het e-mailadres van je eduID is vanaf nu {{email}}.',
+            button: 'Ga naar Mijn eduID',
+        },
+        failed: {
+            title: 'Het e-mailadres is niet gewijzigd',
+            info: 'Deze link is niet meer geldig. Vraag de servicedesk van je instelling om een nieuwe link.',
+            taken: 'Er bestaat al een eduID met dit e-mailadres.',
+        },
+    },
     createFromInstitution: {
         title: 'Maak een eduID van je instelling',
         header: 'Je staat op het punt een eduID-account aan te maken dat wordt gekoppeld aan je instellingsaccount.',

@@ -1,5 +1,9 @@
 package myconext.api;
 
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import myconext.model.ChangeEmailHash;
 import io.restassured.response.ValidatableResponse;
 import myconext.AbstractIntegrationTest;
 import myconext.activity.ActivityContext;
@@ -52,6 +56,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
+import tiqr.org.model.Registration;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -778,6 +783,8 @@ class ServiceDeskControllerTest
         given()
                 .when()
                 .pathParam("id", id)
+                .body(Map.of("documentId", "A1B2C3"))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .put("/myconext/api/servicedesk/users/{id}/reset-mfa")
                 .then()
                 .statusCode(404);
@@ -848,11 +855,14 @@ class ServiceDeskControllerTest
         user.getSurfSecureId().put("phone-verified", true);
         userRepository.save(user);
         String id = user.getId();
+        mongoTemplate.insert(registration(id));
         assertFalse(userRepository.findOneUserByEmail("mdoe@example.com").getSurfSecureId().isEmpty());
 
         given()
                 .when()
                 .pathParam("id", id)
+                .body(Map.of("documentId", "A1B2C3"))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .put("/myconext/api/servicedesk/users/{id}/reset-mfa")
                 .then()
                 .statusCode(200);
@@ -862,6 +872,109 @@ class ServiceDeskControllerTest
         Activity activity = reset.recentActivities(1).getFirst();
         assertEquals(ActivityEvent.MFA_RESET, activity.getEvent());
         assertEquals("Mary Doe", activity.getContext().get("name"));
+        assertEquals("A1B2C3", activity.getContext().get("documentId"));
+        //Without a registration the user can set up the app again
+        assertTrue(registrationRepository.findRegistrationByUserId(id).isEmpty());
+    }
+
+    @Test
+    void changeEmail() {
+        confirmIdentityOfMdoe();
+        String id = userRepository.findOneUserByEmail("mdoe@example.com").getId();
+
+        requestEmailChange(id, "new@example.com", "A1B2C3", 200);
+        //The email is only changed once the user confirms
+        ChangeEmailHash changeEmailHash = changeEmailHashRepository.findByUserId(id).getFirst();
+        assertEquals("new@example.com", changeEmailHash.getNewEmail());
+        assertEquals("mdoe@example.com", userRepository.findById(id).orElseThrow().getEmail());
+
+        confirmEmailChange(changeEmailHash.getHash(), 200);
+        User user = userRepository.findById(id).orElseThrow();
+        assertEquals("new@example.com", user.getEmail());
+        Activity activity = user.recentActivities(1).getFirst();
+        assertEquals(ActivityEvent.EMAIL_CHANGED, activity.getEvent());
+        assertEquals("new@example.com", activity.getContext().get("email"));
+        assertEquals("Mary Doe", activity.getContext().get("name"));
+        assertEquals("A1B2C3", activity.getContext().get("documentId"));
+        //The link can only be used once
+        confirmEmailChange(changeEmailHash.getHash(), 403);
+    }
+
+    @Test
+    void changeEmailRefused() {
+        confirmIdentityOfMdoe();
+        String id = userRepository.findOneUserByEmail("mdoe@example.com").getId();
+
+        requestEmailChange(id, "jdoe@example.com", "A1B2C3", 409);
+        requestEmailChange(id, "nope", "A1B2C3", 400);
+        requestEmailChange(id, "new@example.com", "A1", 400);
+        assertTrue(changeEmailHashRepository.findByUserId(id).isEmpty());
+    }
+
+    @Test
+    void changeEmailOtherInstitution() {
+        String id = userRepository.findOneUserByEmail("mdoe@example.com").getId();
+        requestEmailChange(id, "new@example.com", "A1B2C3", 404);
+    }
+
+    @Test
+    void confirmEmailChangeOnlyOfServiceDesk() {
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        //A change requested by the user itself needs a login
+        changeEmailHashRepository.save(new ChangeEmailHash(user, "new@example.com", "self-service-hash"));
+        confirmEmailChange("self-service-hash", 403);
+        confirmEmailChange("unknown", 403);
+
+        ChangeEmailHash expired = ChangeEmailHash.forServiceDesk(user, "new@example.com", "expired-hash", Map.of());
+        changeEmailHashRepository.save(expired);
+        mongoTemplate.updateFirst(Query.query(Criteria.where("hash").is("expired-hash")),
+                Update.update("expiresIn", new Date(0)), ChangeEmailHash.class);
+        confirmEmailChange("expired-hash", 403);
+        assertEquals("mdoe@example.com", userRepository.findById(user.getId()).orElseThrow().getEmail());
+    }
+
+    private void requestEmailChange(String id, String email, String documentId, int expectedStatus) {
+        given()
+                .when()
+                .pathParam("id", id)
+                .body(Map.of("email", email, "documentId", documentId))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/servicedesk/users/{id}/email")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    private void confirmEmailChange(String hash, int expectedStatus) {
+        given()
+                .when()
+                .body(Map.of("hash", hash))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/sp/service-desk/confirm-email")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    @Test
+    void resetMfaInvalidDocumentId() {
+        confirmIdentityOfMdoe();
+        User user = userRepository.findOneUserByEmail("mdoe@example.com");
+        user.getSurfSecureId().put("phone-verified", true);
+        userRepository.save(user);
+        given()
+                .when()
+                .pathParam("id", user.getId())
+                .body(Map.of("documentId", "A1B2"))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .put("/myconext/api/servicedesk/users/{id}/reset-mfa")
+                .then()
+                .statusCode(400);
+        assertFalse(userRepository.findOneUserByEmail("mdoe@example.com").getSurfSecureId().isEmpty());
+    }
+
+    private Registration registration(String userId) {
+        Registration registration = new Registration();
+        registration.setUserId(userId);
+        return registration;
     }
 
     @Test
@@ -872,6 +985,8 @@ class ServiceDeskControllerTest
         given()
                 .when()
                 .pathParam("id", user.getId())
+                .body(Map.of("documentId", "A1B2C3"))
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .put("/myconext/api/servicedesk/users/{id}/reset-mfa")
                 .then()
                 .statusCode(404);

@@ -31,6 +31,8 @@ public final class ActivityContext {
     public static final String SERVICE_NL = "serviceNl";
     /** The id of the user that performed the action, if this is not the user of the activity (e.g. a service desk member) */
     public static final String ACTOR = "actor";
+    /** The last 6 characters of the identity document that was checked before an action of a service desk member */
+    public static final String DOCUMENT_ID = "documentId";
     /** Distinguishes events with a different meaning, e.g. recoveryCode or phone */
     public static final String VARIANT = "variant";
 

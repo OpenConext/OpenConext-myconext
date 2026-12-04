@@ -14,6 +14,8 @@ public interface ChangeEmailHashRepository extends MongoRepository<ChangeEmailHa
 
     Optional<ChangeEmailHash> findByHashAndUserId(String hash, String userId);
 
+    Optional<ChangeEmailHash> findByHash(String hash);
+
     List<ChangeEmailHash> findByUserId(String userId);
 
     Long deleteByUserId(String userId);

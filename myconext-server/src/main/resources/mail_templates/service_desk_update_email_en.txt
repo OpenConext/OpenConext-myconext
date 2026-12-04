@@ -1,0 +1,16 @@
+Confirm your email
+
+Follow the link below to confirm your new eduID email.
+This link will expire in 24 hours and can only be used once.
+
+{{mySurfConextURL}}/confirm-email?h={{hash}}
+
+Confirm your new email
+
+Hi {{name}},
+
+The service desk of your institution has requested to change the email of your eduID to this email address.
+You can confirm the change by following the link above.
+If you did not ask the service desk to change your email, you can ignore this message.
+
+{{> footer_en.txt}}

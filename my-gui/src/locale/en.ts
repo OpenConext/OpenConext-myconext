@@ -676,6 +676,23 @@ const en: AppTranslation = {
             info: 'Your eduID could not be verified. The trusted party you selected returned an error.',
         },
     },
+    confirmEmail: {
+        confirm: {
+            title: 'Confirm your new email address',
+            info: 'Confirm that this email address is the new address of your eduID.',
+            button: 'Confirm email address',
+        },
+        done: {
+            title: 'Your email address is changed',
+            info: 'From now on the email address of your eduID is {{email}}.',
+            button: 'Go to My eduID',
+        },
+        failed: {
+            title: 'The email address is not changed',
+            info: 'This link is no longer valid. Ask the service desk of your institution for a new link.',
+            taken: 'There is already an eduID with this email address.',
+        },
+    },
     createFromInstitution: {
         title: 'Create an eduID from your institution',
         header: 'You are about to create an eduID account that will be linked to your institution account.',

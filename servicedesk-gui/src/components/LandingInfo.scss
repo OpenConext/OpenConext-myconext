@@ -94,5 +94,9 @@
         padding: 15px 25px;
         margin: 30px auto 0;
         width: 100%;
+        a {
+            color: var(--primary);
+            text-decoration: underline;
+        }
     }
 }

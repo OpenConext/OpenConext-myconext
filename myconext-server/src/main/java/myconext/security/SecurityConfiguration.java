@@ -305,6 +305,8 @@ public class SecurityConfiguration {
                                     "/myconext/api/sp/create-from-institution",
                                     "/myconext/api/sp/create-from-institution/**",
                                     "/myconext/api/sp/idin/issuers",
+                                    //The user confirms an email change by the service desk, possibly without access to the old email
+                                    "/myconext/api/sp/service-desk/confirm-email",
                                     "/myconext/api/swagger-ui/**").permitAll()
                             .anyRequest().authenticated())
                     .oauth2Login(oAuth2LoginConfigurer -> oAuth2LoginConfigurer

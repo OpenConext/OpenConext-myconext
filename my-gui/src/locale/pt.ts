@@ -678,6 +678,23 @@ const pt: AppTranslation = {
             info: 'Your eduID could not be verified. The trusted party you selected returned an error.',
         },
     },
+    confirmEmail: {
+        confirm: {
+            title: 'Confirme o seu novo endereço de e-mail',
+            info: 'Confirme que este é o novo endereço de e-mail do seu eduID.',
+            button: 'Confirmar endereço de e-mail',
+        },
+        done: {
+            title: 'O seu endereço de e-mail foi alterado',
+            info: 'A partir de agora, o endereço de e-mail do seu eduID é {{email}}.',
+            button: 'Ir para o Meu eduID',
+        },
+        failed: {
+            title: 'O endereço de e-mail não foi alterado',
+            info: 'Esta ligação já não é válida. Peça uma nova ligação ao serviço de apoio da sua instituição.',
+            taken: 'Já existe um eduID com este endereço de e-mail.',
+        },
+    },
     createFromInstitution: {
         title: 'Create an eduID from your institution',
         header: 'You are about to create an eduID account that will be linked to your institution account.',

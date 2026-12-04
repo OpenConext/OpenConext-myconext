@@ -1,5 +1,15 @@
 package myconext.api;
 
+import myconext.model.User;
+import myconext.model.ChangeEmailHash;
+import myconext.crypto.HashGenerator;
+import myconext.exceptions.DuplicateUserEmailException;
+import myconext.cron.DisposableEmailProviders;
+import myconext.security.EmailDomainGuard;
+import myconext.mail.MailBox;
+import myconext.repository.AuthenticationRequestRepository;
+import myconext.repository.PasswordResetHashRepository;
+import myconext.repository.ChangeEmailHashRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -35,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -44,6 +55,8 @@ import java.util.stream.Stream;
 public class ServiceDeskController {
 
     private static final Log LOG = LogFactory.getLog(ServiceDeskController.class);
+    private static final Pattern DOCUMENT_ID_PATTERN = Pattern.compile("[a-zA-Z0-9]{6}");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     @Getter
     private final UserRepository userRepository;
@@ -53,6 +66,12 @@ public class ServiceDeskController {
     private final Manage manage;
     private final Invite invite;
     private final Set<String> eduIDSchacHomeOrganizations;
+    private final ChangeEmailHashRepository changeEmailHashRepository;
+    private final PasswordResetHashRepository passwordResetHashRepository;
+    private final AuthenticationRequestRepository authenticationRequestRepository;
+    private final MailBox mailBox;
+    private final EmailDomainGuard emailDomainGuard;
+    private final DisposableEmailProviders disposableEmailProviders;
 
     /**
      * The users shown to a service desk member: the users with a (external) linked account for the institution, and
@@ -68,6 +87,12 @@ public class ServiceDeskController {
                                  AttributeMapper attributeMapper,
                                  Manage manage,
                                  Invite invite,
+                                 ChangeEmailHashRepository changeEmailHashRepository,
+                                 PasswordResetHashRepository passwordResetHashRepository,
+                                 AuthenticationRequestRepository authenticationRequestRepository,
+                                 MailBox mailBox,
+                                 EmailDomainGuard emailDomainGuard,
+                                 DisposableEmailProviders disposableEmailProviders,
                                  @Value("${schac_home_organizations}") String eduIDSchacHomeOrganizations) {
         this.userRepository = userRepository;
         this.externalUserRepository = externalUserRepository;
@@ -75,6 +100,12 @@ public class ServiceDeskController {
         this.attributeMapper = attributeMapper;
         this.manage = manage;
         this.invite = invite;
+        this.changeEmailHashRepository = changeEmailHashRepository;
+        this.passwordResetHashRepository = passwordResetHashRepository;
+        this.authenticationRequestRepository = authenticationRequestRepository;
+        this.mailBox = mailBox;
+        this.emailDomainGuard = emailDomainGuard;
+        this.disposableEmailProviders = disposableEmailProviders;
         this.eduIDSchacHomeOrganizations = Stream.of(eduIDSchacHomeOrganizations.split(","))
                 .map(String::trim)
                 .filter(StringUtils::hasText)
@@ -232,20 +263,69 @@ public class ServiceDeskController {
 
     @PutMapping("/users/{id}/reset-mfa")
     @Operation(summary = "Reset MFA",
-            description = "Remove the MFA methods of a user with a linked account for the institution of the logged in service desk member")
+            description = "Remove the eduID app of a user with a linked account for the institution of the logged in service desk member, " +
+                    "after which the user can set up the app again. The last 6 characters of the checked identity document are required")
     public ResponseEntity<StatusResponse> resetMfa(Authentication authentication,
-                                                   @PathVariable("id") String id) {
+                                                   @PathVariable("id") String id,
+                                                   @RequestBody MfaResetRequest request) {
         String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
         ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
+        String documentId = documentId(request.documentId());
+
         //Users of other institutions are not found
         InstitutionScope scope = institutionScope(serviceDeskMember);
-        if (!serviceDeskUserRepository.resetMfa(id, scope.scope(),
-                ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName()))) {
+        Map<String, String> context = ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName());
+        context.put(ActivityContext.DOCUMENT_ID, documentId);
+        if (!serviceDeskUserRepository.resetMfa(id, scope.scope(), context)) {
             throw new UserNotFoundException(id);
         }
         LOG.info(String.format("Service desk member %s reset the MFA of user %s", serviceDeskMember.getEmail(), id));
+        return ResponseEntity.ok(new StatusResponse(HttpStatus.OK.value()));
+    }
+
+    @PutMapping("/users/{id}/email")
+    @Operation(summary = "Change email",
+            description = "Request to change the email of a user with a linked account for the institution of the logged in " +
+                    "service desk member. A link is sent to the new address, the email is changed once the user confirms " +
+                    "with that link, for which no login is needed. The last 6 characters of the checked identity document " +
+                    "are required. Returns 409 if the email is already in use")
+    public ResponseEntity<StatusResponse> changeEmail(Authentication authentication,
+                                                      @PathVariable("id") String id,
+                                                      @RequestBody ChangeEmailRequest request) {
+        String userId = (String) ((OidcUser) authentication.getPrincipal()).getClaims().get("id");
+        ExternalUser serviceDeskMember = this.externalUserRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
+        String documentId = documentId(request.documentId());
+        String newEmail = request.email() != null ? request.email().trim() : "";
+        if (!EMAIL_PATTERN.matcher(newEmail).matches()) {
+            throw new InvalidInputException("A valid email address is required");
+        }
+        emailDomainGuard.enforceIsAllowed(newEmail);
+        disposableEmailProviders.verifyDisposableEmailProviders(newEmail);
+
+        //Users of other institutions are not found
+        User user = serviceDeskUserRepository.findManagedUser(id, institutionScope(serviceDeskMember).scope())
+                .orElseThrow(() -> new UserNotFoundException(id));
+        if (userRepository.findUserByEmail(newEmail).isPresent()) {
+            throw new DuplicateUserEmailException("There already exists a user with email " + newEmail);
+        }
+
+        //Outstanding password requests are sent to the old email, which the user may not control anymore
+        passwordResetHashRepository.deleteAll(passwordResetHashRepository.findByUserId(user.getId()));
+        changeEmailHashRepository.deleteByUserId(user.getId());
+
+        Map<String, String> context = ActivityContext.actor(serviceDeskMember.getId(), serviceDeskMember.getName());
+        context.put(ActivityContext.DOCUMENT_ID, documentId);
+        String hashValue = HashGenerator.hash();
+        changeEmailHashRepository.save(ChangeEmailHash.forServiceDesk(user, newEmail, hashValue, context));
+        mailBox.sendServiceDeskUpdateEmail(user, newEmail, hashValue);
+        authenticationRequestRepository.deleteByUserId(user.getId());
+
+        LOG.info(String.format("Service desk member %s requested an email change of user %s",
+                serviceDeskMember.getEmail(), id));
         return ResponseEntity.ok(new StatusResponse(HttpStatus.OK.value()));
     }
 
@@ -268,6 +348,13 @@ public class ServiceDeskController {
             throw new InvalidInputException("The reason exceeds " + AccountBlock.MAX_REASON_LENGTH + " characters");
         }
         return reason;
+    }
+
+    private static String documentId(String documentId) {
+        if (documentId == null || !DOCUMENT_ID_PATTERN.matcher(documentId).matches()) {
+            throw new InvalidInputException("The last 6 characters of the identity document are required");
+        }
+        return documentId;
     }
 
     private static AccountBlock.Actor actor(ExternalUser serviceDeskMember) {

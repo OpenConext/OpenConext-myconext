@@ -17,6 +17,7 @@ import myconext.model.ServiceDeskUserFilter;
 import myconext.model.ServiceDeskUserSearchResult;
 import myconext.model.User;
 import myconext.tiqr.SURFSecureID;
+import tiqr.org.model.Registration;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.bson.Document;
@@ -360,7 +361,8 @@ public class ServiceDeskUserRepository {
     }
 
     /**
-     * Removes the MFA methods (the surfSecureId) of the user
+     * Removes the eduID app of the user: the surfSecureId and the Tiqr registration, without the latter the user can
+     * not set up the app again
      *
      * @param context the details of the activity that is recorded, e.g. the service desk member that reset the MFA
      * @return true if the user is found for the institution, false if the user was not found
@@ -374,7 +376,21 @@ public class ServiceDeskUserRepository {
         Activity activity = new Activity(id, ActivityEvent.MFA_RESET, new Date(), context);
         Update update = new Update().unset("surfSecureId")
                 .push("activities").slice(-User.MAX_ACTIVITIES).each(activity);
-        return mongoTemplate.updateFirst(query, update, User.class).getMatchedCount() > 0;
+        if (mongoTemplate.updateFirst(query, update, User.class).getMatchedCount() == 0) {
+            return false;
+        }
+        mongoTemplate.remove(new Query(Criteria.where("userId").is(id)), Registration.class);
+        return true;
+    }
+
+    /**
+     * @return the user, only if the institution manages the user: users only in scope because of a block are not
+     */
+    public Optional<User> findManagedUser(String id, ServiceDeskScope scope) {
+        if (!scope.isValid() || !StringUtils.hasText(id)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(mongoTemplate.findOne(userInScope(id, scope, false), User.class));
     }
 
     /**

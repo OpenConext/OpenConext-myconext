@@ -219,6 +219,14 @@ public class MailBox {
         sendMail("update_email", title, variables, preferredLanguage(user), newMail, false);
     }
 
+    public void sendServiceDeskUpdateEmail(User user, String newMail, String hash) {
+        String title = this.getTitle("service_desk_update_email", user);
+        Map<String, Object> variables = variables(user, title);
+        variables.put("mySurfConextURL", mySURFconextURL);
+        variables.put("hash", hash);
+        sendMail("service_desk_update_email", title, variables, preferredLanguage(user), newMail, false);
+    }
+
     public void sendUpdateConfirmationEmail(User user, String oldEmail, String newEmail, boolean mobileRequest) {
         String title = this.getTitle("confirmation_update_email", user);
         Map<String, Object> variables = variables(user, title);
