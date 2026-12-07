@@ -77,12 +77,12 @@
         //Shimmer: a lighter band sweeps over the text from left to right
         > span {
             background: linear-gradient(
-                    90deg,
-                    var(--muted-foreground) 0%,
-                    var(--muted-foreground) 40%,
-                    color-mix(in srgb, var(--muted-foreground) 20%, white) 50%,
-                    var(--muted-foreground) 60%,
-                    var(--muted-foreground) 100%
+                90deg,
+                var(--muted-foreground) 0%,
+                var(--muted-foreground) 40%,
+                color-mix(in srgb, var(--muted-foreground) 20%, white) 50%,
+                var(--muted-foreground) 60%,
+                var(--muted-foreground) 100%
             );
             background-size: 300% 100%;
             background-clip: text;
