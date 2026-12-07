@@ -84,7 +84,8 @@ public class LocalDevelopmentAuthenticationFilter implements Filter {
                 "Mary",
                 "Doe",
                 "example.com",
-                "ad93daef-0911-e511-80d0-005056956c1a");
+                //The institution GUID of example.com in the mocks of Manage and Invite
+                "8017e83f-bca7-e911-90f2-0050569571ea");
         maryDoe.setServiceDeskMember(true);
         maryDoe.setServiceDeskSecOps(true);
         maryDoe.setNewUser(false);

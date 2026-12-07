@@ -70,10 +70,9 @@ import static org.junit.jupiter.api.Assertions.*;
                 "host_headers.active=servicedesk.test2.eduid.nl"
         })
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class ServiceDeskControllerTest
-        extends AbstractIntegrationTest {
+class ServiceDeskControllerTest extends AbstractIntegrationTest {
 
-    //The institution GUID of example.com, the institution of the service desk member, in MockManage
+    //The surfCrmId of the service desk member, which is the institution GUID of example.com
     private static final String INSTITUTION_GUID = "8017e83f-bca7-e911-90f2-0050569571ea";
 
     @Autowired
@@ -1266,7 +1265,7 @@ class ServiceDeskControllerTest
     @Test
     void serviceDeskMemberWithoutSecOpsIsLimited() {
         //The same user as provisioned by the LocalDevelopmentAuthenticationFilter, but not a member of SecOps
-        ExternalUser member = new ExternalUser("mdoe", "mdoe@example.com", "Mary", "Doe", "example.com", null);
+        ExternalUser member = new ExternalUser("mdoe", "mdoe@example.com", "Mary", "Doe", "example.com", INSTITUTION_GUID);
         member.setServiceDeskMember(true);
         externalUserRepository.save(member);
 

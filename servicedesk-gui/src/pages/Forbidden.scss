@@ -19,6 +19,21 @@ div.forbidden-container {
         }
     }
 
+    h1 {
+        font-size: 24px;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    p {
+        margin-bottom: 10px;
+
+        a {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+    }
+
     svg {
         margin: 25px auto 25px auto;
         width: 220px;

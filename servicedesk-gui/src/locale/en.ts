@@ -333,6 +333,13 @@ const en = {
         info: 'Unfortunately you do not have access to the ServiceDesk. If you logout, you can try again with a different account.',
         logout: 'Logout',
     },
+    missingAttributes: {
+        title: 'Your institution did not provide all required information',
+        info: 'You can not log in to the eduID Dashboard, because the identity provider of your institution does not release all the attributes we need.',
+        contact:
+            "Please contact SURF at <a href='mailto:servicedesk@surf.nl?subject=eduID Dashboard: missing attributes'>servicedesk@surf.nl</a> and mention the name of your institution.",
+        back: 'Back to the login page',
+    },
     confirmation: {
         header: 'The identity of the person has been confirmed',
         info: 'From now on, the person will see a check mark in front of the personal data in My eduID.',

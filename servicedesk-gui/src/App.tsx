@@ -11,6 +11,7 @@ import { ChangeEmail } from './pages/ChangeEmail';
 import Forbidden from './pages/Forbidden';
 import IdentityCheck from './pages/IdentityCheck';
 import { Login } from './pages/Login';
+import MissingAttributes from './pages/MissingAttributes';
 import NotFound from './pages/NotFound';
 import { Overview } from './pages/Overview';
 import RefreshRoute from './pages/RefreshRoute';
@@ -20,23 +21,27 @@ import { UserDetail } from './pages/UserDetail';
 import { Users } from './pages/Users';
 import { AUTH_STATUS, useAppStore } from './stores/AppStore';
 
-const isLoginPath = () => window.location.pathname.endsWith('/login');
+// Pages for visitors without a session
+const isAnonymousPath = () =>
+    ['/login', '/missing-attributes'].some((path) =>
+        window.location.pathname.endsWith(path),
+    );
 
 const App = () => {
     const storeAuthStatus = useAppStore((state) => state.authStatus);
     const loadSession = useAppStore((state) => state.loadSession);
     const secOps = useAppStore((state) => state.user.serviceDeskSecOps);
     const navigate = useNavigate();
-    // On the login page there is no session to load yet
+    // On these pages there is no session to load
     const authStatus =
-        storeAuthStatus === AUTH_STATUS.LOADING && isLoginPath()
+        storeAuthStatus === AUTH_STATUS.LOADING && isAnonymousPath()
             ? AUTH_STATUS.UNAUTHENTICATED
             : storeAuthStatus;
 
     // useNavigate returns a new function on every location change, so this
     // effect re-runs on each tab switch; loadSession only fetches the first time
     useEffect(() => {
-        if (isLoginPath()) {
+        if (isAnonymousPath()) {
             return;
         }
         const load = async () => {
@@ -114,6 +119,10 @@ const App = () => {
                 {authStatus === AUTH_STATUS.UNAUTHENTICATED && (
                     <Routes>
                         <Route path="/login" element={<Login />} />
+                        <Route
+                            path="/missing-attributes"
+                            element={<MissingAttributes />}
+                        />
                         <Route
                             path="*"
                             element={<Navigate replace to="/login" />}

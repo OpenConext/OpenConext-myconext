@@ -50,6 +50,7 @@ public class ExternalUser implements Serializable, UserDetails {
     @Indexed
     private String uid;
     private String schacHomeOrganization;
+    @Setter
     private String surfCrmId;
     @Setter
     private boolean newUser;

@@ -337,6 +337,13 @@ const nl = {
         info: 'Helaas heb je geen toegang tot het eduID Dashboard. Als je uitlogt, dan kan je het opnieuw proberen met een andere account',
         logout: 'Uitloggen',
     },
+    missingAttributes: {
+        title: 'Je instelling heeft niet alle benodigde gegevens aangeleverd',
+        info: 'Je kunt niet inloggen op het eduID Dashboard, omdat de identity provider van je instelling niet alle attributen vrijgeeft die we nodig hebben.',
+        contact:
+            "Neem contact op met SURF via <a href='mailto:servicedesk@surf.nl?subject=eduID Dashboard: ontbrekende attributen'>servicedesk@surf.nl</a> en vermeld de naam van je instelling.",
+        back: 'Terug naar de loginpagina',
+    },
     confirmation: {
         header: 'De identiteit van de persoon is bevestigd',
         info: 'De persoon ziet vanaf nu in Mijn eduID een vinkje voor de persoonsgegevens.',

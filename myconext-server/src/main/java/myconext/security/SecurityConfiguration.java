@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.SneakyThrows;
 import myconext.config.CreateFromInstitutionProperties;
 import myconext.crypto.KeyGenerator;
+import myconext.exceptions.MissingAttributesException;
 import myconext.geo.GeoLocation;
 import myconext.mail.MailBox;
 import myconext.manage.Manage;
@@ -31,6 +32,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
 import org.springframework.security.web.context.DelegatingSecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -283,7 +286,8 @@ public class SecurityConfiguration {
                 @Value("${service_desk_role_auto_provisioning}") boolean serviceDeskRoleAutoProvisioning,
                 @Value("${host_headers.active}") String activeHost,
                 @Value("${host_headers.my_gui}") String myGuiHost,
-                @Value("${host_headers.service_desk}") String serviceDeskHost) {
+                @Value("${host_headers.service_desk}") String serviceDeskHost,
+                @Value("${servicedesk_redirect_url}") String serviceDeskRedirectUrl) {
             http
                     .securityMatcher(
                             "/auth/**",
@@ -328,6 +332,7 @@ public class SecurityConfiguration {
                                             Arrays.asList(serviceDeskRoles), Arrays.asList(serviceDeskSecOpsRoles)
                                     )
                             ))
+                            .failureHandler(oauth2FailureHandler(serviceDeskRedirectUrl))
                     )
                     // With multiple ClientRegistrations Spring's default entry point would redirect
                     // unauthenticated users to a provider-chooser page (/login). Pick the right
@@ -343,6 +348,19 @@ public class SecurityConfiguration {
                         AnonymousAuthenticationFilter.class);
             }
             return http.build();
+        }
+
+        private AuthenticationFailureHandler oauth2FailureHandler(String serviceDeskRedirectUrl) {
+            // Spring's default for all other failures
+            AuthenticationFailureHandler defaultFailureHandler = new SimpleUrlAuthenticationFailureHandler("/login?error");
+            return (request, response, exception) -> {
+                if (exception instanceof MissingAttributesException) {
+                    LOG.warn(exception.getMessage());
+                    response.sendRedirect(serviceDeskRedirectUrl + "/missing-attributes");
+                } else {
+                    defaultFailureHandler.onAuthenticationFailure(request, response, exception);
+                }
+            };
         }
 
         private AuthenticationEntryPoint appAwareAuthenticationEntryPoint() {

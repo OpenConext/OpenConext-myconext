@@ -21,7 +21,6 @@ import myconext.exceptions.InvalidInputException;
 import myconext.exceptions.RemoteException;
 import myconext.exceptions.UserNotFoundException;
 import myconext.invite.Invite;
-import myconext.manage.Manage;
 import myconext.model.*;
 import myconext.repository.ExternalUserRepository;
 import myconext.repository.ServiceDeskScope;
@@ -63,7 +62,6 @@ public class ServiceDeskController {
     private final ExternalUserRepository externalUserRepository;
     private final ServiceDeskUserRepository serviceDeskUserRepository;
     private final AttributeMapper attributeMapper;
-    private final Manage manage;
     private final Invite invite;
     private final Set<String> eduIDSchacHomeOrganizations;
     private final ChangeEmailHashRepository changeEmailHashRepository;
@@ -85,7 +83,6 @@ public class ServiceDeskController {
                                  ExternalUserRepository externalUserRepository,
                                  ServiceDeskUserRepository serviceDeskUserRepository,
                                  AttributeMapper attributeMapper,
-                                 Manage manage,
                                  Invite invite,
                                  ChangeEmailHashRepository changeEmailHashRepository,
                                  PasswordResetHashRepository passwordResetHashRepository,
@@ -98,7 +95,6 @@ public class ServiceDeskController {
         this.externalUserRepository = externalUserRepository;
         this.serviceDeskUserRepository = serviceDeskUserRepository;
         this.attributeMapper = attributeMapper;
-        this.manage = manage;
         this.invite = invite;
         this.changeEmailHashRepository = changeEmailHashRepository;
         this.passwordResetHashRepository = passwordResetHashRepository;
@@ -166,23 +162,8 @@ public class ServiceDeskController {
 
     private InstitutionScope institutionScope(ExternalUser serviceDeskMember) {
         String schacHomeOrganization = serviceDeskMember.getSchacHomeOrganization();
-        //The roles in Invite and the account blocks are coupled to the organization GUID of the institution in Manage
-        String institutionGuid = null;
-        if (StringUtils.hasText(schacHomeOrganization)) {
-            LOG.info(String.format("Asking Manage for the identity provider with domain name %s", schacHomeOrganization));
-            Optional<IdentityProvider> identityProvider = manage.findIdentityProviderByDomainName(schacHomeOrganization);
-            LOG.info(identityProvider
-                    .map(idp -> String.format("Manage returned identity provider %s for domain name %s",
-                            idp.getEntityId(), schacHomeOrganization))
-                    .orElseGet(() -> String.format("Manage returned no identity provider for domain name %s",
-                            schacHomeOrganization)));
-            institutionGuid = identityProvider
-                    .map(IdentityProvider::getInstitutionGuid)
-                    .filter(StringUtils::hasText)
-                    .orElse(null);
-        } else {
-            LOG.info(String.format("No schacHomeOrganization for service desk member %s", serviceDeskMember.getEmail()));
-        }
+        //The roles in Invite and the account blocks are coupled to the organization GUID of the institution, the surfCrmId of the member
+        String institutionGuid = serviceDeskMember.getSurfCrmId();
         Map<String, List<String>> rolesByEppn = Map.of();
         if (institutionGuid != null) {
             LOG.info(String.format("Asking Invite for the roles of the organization with institutionGuid %s", institutionGuid));

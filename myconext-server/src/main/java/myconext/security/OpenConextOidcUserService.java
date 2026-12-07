@@ -2,6 +2,7 @@ package myconext.security;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import myconext.exceptions.MissingAttributesException;
 import myconext.manage.Manage;
 import myconext.model.ExternalUser;
 import myconext.model.User;
@@ -24,6 +25,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static myconext.log.MDCContext.logWithContext;
 import static myconext.security.CookieResolver.cookieByName;
@@ -48,7 +51,7 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
     private final String myConextEntityId;
     private final String myGuiHost;
     private final String serviceDeskHost;
-    private  final String activeHost;
+    private final String activeHost;
     private final List<String> serviceDeskRoles;
     private final List<String> serviceDeskSecOpsRoles;
 
@@ -86,12 +89,6 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
 
         LOG.debug("Provision oidcUser: " + claims);
 
-        String uid = ((List<String>) claims.get("uids")).getFirst();
-        String schacHomeOrganization = claims.get("schac_home_organization").toString();
-        String email = claims.get("email").toString();
-        String givenName = claims.get("given_name").toString();
-        String familyName = claims.get("family_name").toString();
-
         String host;
         if (environment.acceptsProfiles(Profiles.of("test", "dev"))) {
             host = activeHost;
@@ -104,6 +101,17 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
         }
         boolean logInToMyConext = host.toLowerCase().equals(this.myGuiHost);
         boolean logInToServiceDesk = host.toLowerCase().equals(this.serviceDeskHost);
+
+        // Only the service desk has an error screen for missing attributes
+        if (logInToServiceDesk) {
+            assertRequiredClaims(claims);
+        }
+
+        String uid = ((List<String>) claims.get("uids")).getFirst();
+        String schacHomeOrganization = claims.get("schac_home_organization").toString();
+        String email = claims.get("email").toString();
+        String givenName = claims.get("given_name").toString();
+        String familyName = claims.get("family_name").toString();
 
         // Retrieve or provision the user (always ending up with a user to return)
         if (logInToMyConext) {
@@ -128,7 +136,7 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
                     .orElse(Collections.emptyList());
             String surfCrmId = (String) claims.get("surf-crm-id");
 
-            ExternalUser externalUser = optionalExternalUser.map(user -> syncMemberships(user, memberships)).orElseGet(() ->
+            ExternalUser externalUser = optionalExternalUser.map(user -> syncServiceDeskUser(user, surfCrmId, memberships)).orElseGet(() ->
                     provisionServiceDeskUser(uid, schacHomeOrganization, givenName, familyName, email, surfCrmId, memberships));
 
             newClaims.put("id", externalUser.getId());
@@ -140,6 +148,20 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
                     oidcUserInfo);
         } else {
             throw new IllegalArgumentException("Unknown host header in the request: " + host);
+        }
+    }
+
+    private static void assertRequiredClaims(Map<String, Object> claims) {
+        List<String> missing = new ArrayList<>(Stream
+                .of("schac_home_organization", "email", "given_name", "family_name", "surf-crm-id")
+                .filter(name -> !(claims.get(name) instanceof String value && StringUtils.hasText(value)))
+                .toList());
+        if (!(claims.get("uids") instanceof List<?> uids && !uids.isEmpty())) {
+            missing.add("uids");
+        }
+        if (!missing.isEmpty()) {
+            throw new MissingAttributesException(
+                    String.format("Missing attributes %s for user with sub: %s", missing, claims.get("sub")));
         }
     }
 
@@ -187,11 +209,14 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
         return user;
     }
 
-    private ExternalUser syncMemberships(ExternalUser user, List<String> memberships) {
+    private ExternalUser syncServiceDeskUser(ExternalUser user, String surfCrmId, List<String> memberships) {
         boolean wasServiceDeskMember = user.isServiceDeskMember();
         boolean wasServiceDeskSecOps = user.isServiceDeskSecOps();
         applyMemberships(user, memberships);
-        if (user.isServiceDeskMember() != wasServiceDeskMember || user.isServiceDeskSecOps() != wasServiceDeskSecOps) {
+        boolean surfCrmIdChanged = !surfCrmId.equals(user.getSurfCrmId());
+        user.setSurfCrmId(surfCrmId);
+        if (surfCrmIdChanged || user.isServiceDeskMember() != wasServiceDeskMember ||
+                user.isServiceDeskSecOps() != wasServiceDeskSecOps) {
             externalUserRepository.save(user);
         }
         return user;
