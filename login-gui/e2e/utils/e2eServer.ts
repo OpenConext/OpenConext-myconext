@@ -23,7 +23,9 @@ export const resetSeededUser = async (
         params: { email },
     });
     if (!response.ok()) {
-        throw new Error(`e2e/reset for ${email} failed with ${response.status()}`);
+        throw new Error(
+            `e2e/reset for ${email} failed with ${response.status()}`,
+        );
     }
 };
 

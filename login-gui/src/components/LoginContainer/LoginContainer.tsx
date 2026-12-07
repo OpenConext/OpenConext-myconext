@@ -51,7 +51,10 @@ export const LoginContainer = ({
                         <h1 data-testid="login-container-title">{title}</h1>
                     </CardTitle>
                     {description && (
-                        <CardDescription className={styles.description} data-testid="login-container-description">
+                        <CardDescription
+                            className={styles.description}
+                            data-testid="login-container-description"
+                        >
                             {description}
                         </CardDescription>
                     )}

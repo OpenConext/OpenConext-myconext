@@ -7,7 +7,6 @@ import {
     MoonIcon,
     SunIcon,
 } from '@phosphor-icons/react';
-import { useQuery } from '@tanstack/react-query';
 import {
     Button,
     DropdownMenu,
@@ -16,6 +15,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '@surfnet/curve-react';
+import { useQuery } from '@tanstack/react-query';
 
 import { configQueryOptions } from '../../api';
 import logo from '../../assets/logo-surf.svg';

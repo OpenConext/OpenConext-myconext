@@ -54,9 +54,9 @@ test.describe('login-remember-user', () => {
             });
 
         await test.step('see the remembered account instead of the email form', async () => {
-            await expect(page.getByTestId('item-list-known-user')).toContainText(
-                EMAIL,
-            );
+            await expect(
+                page.getByTestId('item-list-known-user'),
+            ).toContainText(EMAIL);
             await expect(page.getByTestId('login-email')).toHaveCount(0);
         });
 
