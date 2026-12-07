@@ -1,5 +1,6 @@
-import { expect, test } from './support/fixtures';
 import { waitForCode } from '@myconext/shared-gui/e2e';
+
+import { expect, test } from './support/fixtures';
 
 test('change the email with a code from the mail', async ({
     page,

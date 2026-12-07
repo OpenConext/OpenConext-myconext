@@ -1,6 +1,7 @@
-import { isSystemDarkMode } from '@myconext/shared-gui';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+
+import { isSystemDarkMode } from '@myconext/shared-gui';
 
 type AppStoreState = {
     dark: boolean;

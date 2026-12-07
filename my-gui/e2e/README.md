@@ -8,14 +8,14 @@ The tests need the complete stack below. Open **four terminal windows** (A to D)
 
 ### 0. Prerequisites (once)
 
-| Tool | Version | Check |
-| --- | --- | --- |
-| Git | any | `git --version` |
-| Docker with Compose v2 (Docker Desktop, or Colima + the compose plugin) | any recent | `docker compose version` |
-| Java (JDK) | 21 | `java -version` |
-| Maven | 3.9+ | `mvn -version` |
-| Node.js | see `my-gui/.nvmrc` (`nvm use`) | `node -v` |
-| Yarn | 1.x | `yarn -v` |
+| Tool                                                                    | Version                         | Check                    |
+| ----------------------------------------------------------------------- | ------------------------------- | ------------------------ |
+| Git                                                                     | any                             | `git --version`          |
+| Docker with Compose v2 (Docker Desktop, or Colima + the compose plugin) | any recent                      | `docker compose version` |
+| Java (JDK)                                                              | 21                              | `java -version`          |
+| Maven                                                                   | 3.9+                            | `mvn -version`           |
+| Node.js                                                                 | see `my-gui/.nvmrc` (`nvm use`) | `node -v`                |
+| Yarn                                                                    | 1.x                             | `yarn -v`                |
 
 If `docker compose version` says `unknown command` (typical with Colima or a plain `brew install docker`), install the Compose plugin:
 

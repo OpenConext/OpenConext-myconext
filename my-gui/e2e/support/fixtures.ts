@@ -1,5 +1,5 @@
-import { test as base, expect } from '@playwright/test';
 import { deleteRegistration } from '@myconext/shared-gui/e2e';
+import { test as base, expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
 
 import { SERVER_URL } from './server';

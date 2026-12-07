@@ -1,7 +1,6 @@
+import { completeEnrollment, expectSmsCode } from '@myconext/shared-gui/e2e';
 import { expect } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
-
-import { completeEnrollment, expectSmsCode } from '@myconext/shared-gui/e2e';
 
 import { SERVER_URL } from './server';
 

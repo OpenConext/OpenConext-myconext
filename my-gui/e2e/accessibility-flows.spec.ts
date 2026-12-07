@@ -1,12 +1,12 @@
-import type { Page } from '@playwright/test';
-
-import { expectNoA11yViolations } from './support/a11y';
-import { expect, test } from './support/fixtures';
 import {
     completeEnrollment,
     expectSmsCode,
     waitForCode,
 } from '@myconext/shared-gui/e2e';
+import type { Page } from '@playwright/test';
+
+import { expectNoA11yViolations } from './support/a11y';
+import { expect, test } from './support/fixtures';
 import { SERVER_URL } from './support/server';
 
 // Scans the steps and modals of the flows. The flows are walked up to the point
