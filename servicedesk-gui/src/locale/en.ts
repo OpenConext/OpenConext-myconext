@@ -258,9 +258,9 @@ const en = {
     documentCheck: {
         photo: 'The person looks like the photo in the document',
         valid: 'The document is still valid',
-        familyName: 'The last name in the document: {{value}}',
-        givenName: 'The first names in the document: {{value}}',
-        dateOfBirth: 'The date of birth in the document: {{value}}',
+        familyName: 'The last name in the document:',
+        givenName: 'The first names in the document:',
+        dateOfBirth: 'The date of birth in the document:',
         documentId: 'Enter the last 6 characters of the document',
         back: 'Go back',
     },
@@ -300,7 +300,6 @@ const en = {
         proceed: 'Continue',
         error: 'No user found for verification code {{code}}',
         info: 'The person generated this code in eduID.',
-        flash: 'Verification code found for user {{name}}',
     },
     control: {
         forCode: 'For code',
@@ -315,8 +314,8 @@ const en = {
             'Copies, public transport tickets and student cards are not valid documents',
         isValid: 'Is everything correct?',
         validations: {
-            photo: 'The person <span>looks like the photo</span> in the document',
-            valid: 'The document is <span>still valid</span>',
+            photo: 'The person looks like the photo in the document',
+            valid: 'The document is still valid',
             lastName:
                 'The last name in the document: <span>{{lastName}}</span>',
             firstName:

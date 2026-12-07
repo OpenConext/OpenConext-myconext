@@ -262,9 +262,9 @@ const nl = {
     documentCheck: {
         photo: 'De persoon lijkt op de foto in het document',
         valid: 'Het document is nog geldig',
-        familyName: 'De achternaam in het document: {{value}}',
-        givenName: 'De voornamen in het document: {{value}}',
-        dateOfBirth: 'De geboortedatum in het document: {{value}}',
+        familyName: 'De achternaam in het document:',
+        givenName: 'De voornamen in het document:',
+        dateOfBirth: 'De geboortedatum in het document:',
         documentId: 'Vul de laatste 6 karakters van het document in',
         back: 'Ga terug',
     },
@@ -304,7 +304,6 @@ const nl = {
         proceed: 'Ga door',
         error: 'Geen gebruiker gevonden voor de verificatiecode {{code}}',
         info: 'Deze code heeft de persoon gegenereerd in eduID',
-        flash: 'Verificatie code gevonden voor gebruiker {{name}}',
     },
     control: {
         forCode: 'Voor code',
@@ -319,8 +318,8 @@ const nl = {
             'Kopieën, OV-kaarten en studentenkaarten zijn geen geldige documenten',
         isValid: 'Klopt dit allemaal?',
         validations: {
-            photo: 'De persoon <span>lijkt op de foto</span> in het document',
-            valid: 'Het document is <span>nog geldig</span>',
+            photo: 'De persoon lijkt op de foto in het document',
+            valid: 'Het document is nog geldig',
             lastName:
                 'De achternaam in het document: <span>{{lastName}}</span>',
             firstName:

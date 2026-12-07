@@ -60,11 +60,16 @@
         padding: calc(var(--spacing) * 3);
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        font-weight: var(--font-weight-medium);
+        font-weight: var(--font-weight-normal);
         cursor: pointer;
 
         span {
             font-weight: inherit;
+        }
+
+        // the names and date of birth to compare with the document
+        span span {
+            font-weight: var(--font-weight-semibold);
         }
     }
 

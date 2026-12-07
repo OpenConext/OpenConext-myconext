@@ -15,17 +15,11 @@ const Verification = ({ proceed }: { proceed: () => void }) => {
     const [error, setError] = useState(false);
     const [code, setCode] = useState('');
     const [lastCode, setLastCode] = useState('');
-    const setFlash = useAppStore((state) => state.setFlash);
 
     const doGetUserControlCode = async (val: string) => {
         setLastCode(val);
         try {
             const controlCode = await getUserControlCode(val);
-            setFlash(
-                I18n.t('verification.flash', {
-                    name: `${controlCode.firstName} ${controlCode.lastName}`,
-                }),
-            );
             useAppStore.setState(() => ({ controlCode }));
             setCode('');
             setError(false);

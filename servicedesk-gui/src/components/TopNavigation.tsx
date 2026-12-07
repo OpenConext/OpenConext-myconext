@@ -12,6 +12,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
     NavigationMenu,
     NavigationMenuItem,
@@ -130,6 +131,7 @@ export const TopNavigation = () => {
                                             .name as string
                                     }
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                     onClick={() => void logoutUser()}
                                 >

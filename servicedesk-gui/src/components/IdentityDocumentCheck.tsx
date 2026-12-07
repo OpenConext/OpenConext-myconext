@@ -20,21 +20,26 @@ const formatDayOfBirth = (value: number) =>
     }).format(new Date(value));
 
 // the names of the account at the institution, or else the names of the eduID
-const identityChecks = (user: ServiceDeskUserDetail) => [
-    I18n.t('documentCheck.photo'),
-    I18n.t('documentCheck.valid'),
-    I18n.t('documentCheck.familyName', {
+const identityChecks = (
+    user: ServiceDeskUserDetail,
+): { label: string; value?: string }[] => [
+    { label: I18n.t('documentCheck.photo') },
+    { label: I18n.t('documentCheck.valid') },
+    {
+        label: I18n.t('documentCheck.familyName'),
         value: user.institutionFamilyName ?? user.familyName ?? '',
-    }),
-    I18n.t('documentCheck.givenName', {
+    },
+    {
+        label: I18n.t('documentCheck.givenName'),
         value: user.institutionGivenName ?? user.givenName ?? '',
-    }),
+    },
     // not every eduID has a date of birth
     ...(user.dateOfBirth
         ? [
-              I18n.t('documentCheck.dateOfBirth', {
+              {
+                  label: I18n.t('documentCheck.dateOfBirth'),
                   value: formatDayOfBirth(user.dateOfBirth),
-              }),
+              },
           ]
         : []),
 ];
@@ -70,7 +75,7 @@ export const IdentityDocumentCheck = ({
                     <p>{I18n.t('control.validDocuments')}</p>
                 </div>
                 <div className="control__checks">
-                    {checks.map((label, index) => (
+                    {checks.map(({ label, value }, index) => (
                         <label key={label} className="control__check">
                             <Switch
                                 checked={checked[index]}
@@ -82,7 +87,9 @@ export const IdentityDocumentCheck = ({
                                     )
                                 }
                             />
-                            <span>{label}</span>
+                            <span>
+                                {label} <span>{value}</span>
+                            </span>
                         </label>
                     ))}
                 </div>
