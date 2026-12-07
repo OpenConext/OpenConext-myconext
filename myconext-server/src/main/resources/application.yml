@@ -319,6 +319,9 @@ service_desk_roles: >
   role1,
   role2,
   role3
+# Members of these roles have access to all functionality of the service desk
+service_desk_sec_ops_roles: >
+  sec_ops_role1
 
 
 spring:

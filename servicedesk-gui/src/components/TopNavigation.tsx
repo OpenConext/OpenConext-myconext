@@ -29,7 +29,7 @@ const navigationItems = [
     { to: '/overview', labelKey: 'navigation.overview' },
     { to: '/users', labelKey: 'navigation.users' },
     { to: '/identity-check', labelKey: 'navigation.identityCheck' },
-    { to: '/stats', labelKey: 'navigation.stats' },
+    { to: '/stats', labelKey: 'navigation.stats', secOps: true },
 ];
 
 export const TopNavigation = () => {
@@ -64,21 +64,26 @@ export const TopNavigation = () => {
                 {isMember && (
                     <NavigationMenu>
                         <NavigationMenuList>
-                            {navigationItems.map(({ to, labelKey }) => (
-                                <NavigationMenuItem key={to}>
-                                    <NavLink to={to}>
-                                        {({ isActive }) => (
-                                            <NavigationMenuLink
-                                                className="top-navigation__link"
-                                                active={isActive}
-                                                render={<span />}
-                                            >
-                                                {I18n.t(labelKey)}
-                                            </NavigationMenuLink>
-                                        )}
-                                    </NavLink>
-                                </NavigationMenuItem>
-                            ))}
+                            {navigationItems
+                                .filter(
+                                    ({ secOps }) =>
+                                        !secOps || user.serviceDeskSecOps,
+                                )
+                                .map(({ to, labelKey }) => (
+                                    <NavigationMenuItem key={to}>
+                                        <NavLink to={to}>
+                                            {({ isActive }) => (
+                                                <NavigationMenuLink
+                                                    className="top-navigation__link"
+                                                    active={isActive}
+                                                    render={<span />}
+                                                >
+                                                    {I18n.t(labelKey)}
+                                                </NavigationMenuLink>
+                                            )}
+                                        </NavLink>
+                                    </NavigationMenuItem>
+                                ))}
                         </NavigationMenuList>
                     </NavigationMenu>
                 )}

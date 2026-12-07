@@ -259,6 +259,7 @@ public class SecurityConfiguration {
 
         public static final String ROLE_GUEST = "ROLE_GUEST";
         public static final String SERVICE_DESK = "SERVICE_DESK";
+        public static final String SERVICE_DESK_SEC_OPS = "SERVICE_DESK_SEC_OPS";
         public static final String REGISTRATION_ID_MY_CONEXT = "my_conext";
         public static final String REGISTRATION_ID_SERVICE_DESK = "service_desk";
 
@@ -278,10 +279,11 @@ public class SecurityConfiguration {
                 ExternalUserRepository externalUserRepository,
                 @Value("${myconext_entityid}") String mijnEduIDEntityId,
                 @Value("${service_desk_roles}") String[] serviceDeskRoles,
+                @Value("${service_desk_sec_ops_roles}") String[] serviceDeskSecOpsRoles,
                 @Value("${service_desk_role_auto_provisioning}") boolean serviceDeskRoleAutoProvisioning,
                 @Value("${host_headers.active}") String activeHost,
                 @Value("${host_headers.my_gui}") String myGuiHost,
-                @Value("${host_headers.service_desk}") String serviceDeskHost) throws Exception {
+                @Value("${host_headers.service_desk}") String serviceDeskHost) {
             http
                     .securityMatcher(
                             "/auth/**",
@@ -297,6 +299,10 @@ public class SecurityConfiguration {
                     .authorizeHttpRequests(authz -> authz
                             .requestMatchers("/myconext/api/servicedesk/logout")
                             .permitAll()
+                            .requestMatchers(
+                                    "/myconext/api/servicedesk/users/*/block",
+                                    "/myconext/api/servicedesk/users/*/unblock",
+                                    "/myconext/api/servicedesk/stats").hasAuthority(SERVICE_DESK_SEC_OPS)
                             .requestMatchers(
                                     "/myconext/api/servicedesk/**").hasAuthority(SERVICE_DESK)
                             .requestMatchers(
@@ -318,7 +324,8 @@ public class SecurityConfiguration {
                             )
                             .userInfoEndpoint(userInfoEndpointConfigurer -> userInfoEndpointConfigurer.oidcUserService(
                                     new OpenConextOidcUserService(
-                                            environment, manage, userRepository, externalUserRepository, mijnEduIDEntityId, myGuiHost, serviceDeskHost, activeHost, Arrays.asList(serviceDeskRoles)
+                                            environment, manage, userRepository, externalUserRepository, mijnEduIDEntityId, myGuiHost, serviceDeskHost, activeHost,
+                                            Arrays.asList(serviceDeskRoles), Arrays.asList(serviceDeskSecOpsRoles)
                                     )
                             ))
                     )

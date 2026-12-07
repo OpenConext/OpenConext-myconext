@@ -10,6 +10,7 @@ import myconext.model.ExternalUser;
 import myconext.model.User;
 import myconext.repository.ExternalUserRepository;
 import myconext.repository.UserRepository;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -20,11 +21,10 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
-import static myconext.security.SecurityConfiguration.InternalSecurityConfigurationAdapter.SERVICE_DESK;
 
 public class LocalDevelopmentAuthenticationFilter implements Filter {
 
@@ -45,16 +45,16 @@ public class LocalDevelopmentAuthenticationFilter implements Filter {
 
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
-        List<SimpleGrantedAuthority> authorities;
+        List<GrantedAuthority> authorities = new ArrayList<>(List.of(new SimpleGrantedAuthority("OPENID")));
         Map<String, Object> claims;
 
         if (serviceDeskRoleAutoProvisioning) {
-            authorities = List.of(new SimpleGrantedAuthority("OPENID"), new SimpleGrantedAuthority(SERVICE_DESK));
             ExternalUser maryDoe = externalUserRepository.findUserByUid(LOCAL_MARY_DOE_UID)
                     .orElseGet(this::provisionLocalMaryDoe);
+            //The stored user determines the authorities, so both kinds of service desk members can be tested
+            authorities.addAll(maryDoe.getAuthorities());
             claims = createClaimsForMaryDoe(maryDoe);
         } else {
-            authorities = List.of(new SimpleGrantedAuthority("OPENID"));
             User johnDoe = userRepository.findUserByUid(LOCAL_JOHN_DOE_UID)
                     .orElseThrow(() -> new UserNotFoundException(LOCAL_JOHN_DOE_UID));
             claims = createClaimsForJohnDoe(johnDoe);
@@ -86,6 +86,7 @@ public class LocalDevelopmentAuthenticationFilter implements Filter {
                 "example.com",
                 "ad93daef-0911-e511-80d0-005056956c1a");
         maryDoe.setServiceDeskMember(true);
+        maryDoe.setServiceDeskSecOps(true);
         maryDoe.setNewUser(false);
         return externalUserRepository.save(maryDoe);
     }

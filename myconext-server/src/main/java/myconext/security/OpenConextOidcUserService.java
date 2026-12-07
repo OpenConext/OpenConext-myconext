@@ -50,6 +50,7 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
     private final String serviceDeskHost;
     private  final String activeHost;
     private final List<String> serviceDeskRoles;
+    private final List<String> serviceDeskSecOpsRoles;
 
     public OpenConextOidcUserService(
             Environment environment,
@@ -60,7 +61,8 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
             String myGuiHost,
             String serviceDeskHost,
             String activeHost,
-            List<String> serviceDeskRoles
+            List<String> serviceDeskRoles,
+            List<String> serviceDeskSecOpsRoles
     ) {
         this.environment = environment;
         this.manage = manage;
@@ -72,6 +74,7 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
         this.serviceDeskHost = serviceDeskHost;
         this.activeHost = activeHost;
         this.serviceDeskRoles = serviceDeskRoles;
+        this.serviceDeskSecOpsRoles = serviceDeskSecOpsRoles;
     }
 
     @Override
@@ -177,8 +180,7 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
     private ExternalUser provisionServiceDeskUser(String uid, String schacHomeOrganization, String givenName, String familyName,
                                                   String email, String surfCrmId, List<String> memberships) {
         ExternalUser user = new ExternalUser(uid, email, givenName, familyName, schacHomeOrganization, surfCrmId);
-        boolean isServiceDeskMember = this.serviceDeskRoles.stream().anyMatch(memberships::contains);
-        user.setServiceDeskMember(isServiceDeskMember);
+        applyMemberships(user, memberships);
         user.setNewUser(false);
         user = externalUserRepository.save(user);
 
@@ -186,11 +188,18 @@ public class OpenConextOidcUserService implements OAuth2UserService<OidcUserRequ
     }
 
     private ExternalUser syncMemberships(ExternalUser user, List<String> memberships) {
-        boolean isServiceDeskMember = this.serviceDeskRoles.stream().anyMatch(memberships::contains);
-        if (user.isServiceDeskMember() != isServiceDeskMember) {
-            user.setServiceDeskMember(isServiceDeskMember);
+        boolean wasServiceDeskMember = user.isServiceDeskMember();
+        boolean wasServiceDeskSecOps = user.isServiceDeskSecOps();
+        applyMemberships(user, memberships);
+        if (user.isServiceDeskMember() != wasServiceDeskMember || user.isServiceDeskSecOps() != wasServiceDeskSecOps) {
             externalUserRepository.save(user);
         }
         return user;
+    }
+
+    private void applyMemberships(ExternalUser user, List<String> memberships) {
+        boolean isSecOps = this.serviceDeskSecOpsRoles.stream().anyMatch(memberships::contains);
+        user.setServiceDeskSecOps(isSecOps);
+        user.setServiceDeskMember(isSecOps || this.serviceDeskRoles.stream().anyMatch(memberships::contains));
     }
 }

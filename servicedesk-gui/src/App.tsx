@@ -25,6 +25,7 @@ const isLoginPath = () => window.location.pathname.endsWith('/login');
 const App = () => {
     const storeAuthStatus = useAppStore((state) => state.authStatus);
     const loadSession = useAppStore((state) => state.loadSession);
+    const secOps = useAppStore((state) => state.user.serviceDeskSecOps);
     const navigate = useNavigate();
     // On the login page there is no session to load yet
     const authStatus =
@@ -84,7 +85,7 @@ const App = () => {
                             path="/identity-check"
                             element={<IdentityCheck />}
                         />
-                        <Route path="/stats" element={<Stats />} />
+                        {secOps && <Route path="/stats" element={<Stats />} />}
                         <Route
                             path="/home/*"
                             element={<Navigate replace to="/overview" />}

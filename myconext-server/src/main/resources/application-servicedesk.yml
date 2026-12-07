@@ -9,3 +9,5 @@ service_desk_role_auto_provisioning: True
 # The Manage app needs to be configured to get isMemberOf value from Invite
 service_desk_roles: >
   urn:mace:surf.nl:invite.test2.surfconext.nl:eadf712c-9612-4540-8495-220eba0b2519:servicedesk_members
+service_desk_sec_ops_roles: >
+  urn:mace:surf.nl:invite.test2.surfconext.nl:52b9abb6-79c3-43f9-8e4f-d8f1a6f4cee9:servicedesk_sec_ops_members

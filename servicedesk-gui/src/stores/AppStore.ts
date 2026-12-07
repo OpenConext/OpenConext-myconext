@@ -8,6 +8,7 @@ export type User = {
     name?: string;
     schacHomeOrganization?: string;
     serviceDeskMember?: boolean;
+    serviceDeskSecOps?: boolean;
 };
 
 export type Config = {

@@ -128,6 +128,8 @@ export const UserDetail = () => {
         (state) => state.user?.schacHomeOrganization,
     );
 
+    const secOps = useAppStore((state) => state.user?.serviceDeskSecOps);
+
     // incremented to reload the details of the user
     const [reloads, setReloads] = useState(0);
 
@@ -219,20 +221,26 @@ export const UserDetail = () => {
                     </span>
                 }
                 action={
-                    <Button
-                        variant="outline"
-                        onClick={() => {
-                            setBlockFailed(false);
-                            setBlocking(true);
-                        }}
-                    >
-                        {user.blocked ? <SealCheckIcon /> : <ProhibitIcon />}
-                        {I18n.t(
-                            user.blocked
-                                ? 'userDetail.unblock'
-                                : 'userDetail.block',
-                        )}
-                    </Button>
+                    secOps && (
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setBlockFailed(false);
+                                setBlocking(true);
+                            }}
+                        >
+                            {user.blocked ? (
+                                <SealCheckIcon />
+                            ) : (
+                                <ProhibitIcon />
+                            )}
+                            {I18n.t(
+                                user.blocked
+                                    ? 'userDetail.unblock'
+                                    : 'userDetail.block',
+                            )}
+                        </Button>
+                    )
                 }
             >
                 {name}

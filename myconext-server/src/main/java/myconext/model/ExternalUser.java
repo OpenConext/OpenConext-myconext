@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 
 import static myconext.security.SecurityConfiguration.InternalSecurityConfigurationAdapter.ROLE_GUEST;
 import static myconext.security.SecurityConfiguration.InternalSecurityConfigurationAdapter.SERVICE_DESK;
+import static myconext.security.SecurityConfiguration.InternalSecurityConfigurationAdapter.SERVICE_DESK_SEC_OPS;
 
 @NoArgsConstructor
 @Getter
@@ -32,6 +33,10 @@ public class ExternalUser implements Serializable, UserDetails {
     private static final List<SimpleGrantedAuthority> SERVICE_DESK_AUTHORITIES = Stream.of(ROLE_GUEST, SERVICE_DESK)
             .map(SimpleGrantedAuthority::new)
             .toList();
+    private static final List<SimpleGrantedAuthority> SERVICE_DESK_SEC_OPS_AUTHORITIES =
+            Stream.of(ROLE_GUEST, SERVICE_DESK, SERVICE_DESK_SEC_OPS)
+                    .map(SimpleGrantedAuthority::new)
+                    .toList();
 
     @Id
     private String id;
@@ -55,6 +60,10 @@ public class ExternalUser implements Serializable, UserDetails {
     @Setter
     private boolean serviceDeskMember;
 
+    //Members of SecOps have access to all functionality of the service desk, they are also serviceDeskMember
+    @Setter
+    private boolean serviceDeskSecOps;
+
     public ExternalUser(String uid, String email, String givenName, String familyName,
                         String schacHomeOrganization, String surfCrmId) {
         this.uid = uid;
@@ -75,6 +84,9 @@ public class ExternalUser implements Serializable, UserDetails {
     @Override
     @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (serviceDeskSecOps) {
+            return SERVICE_DESK_SEC_OPS_AUTHORITIES;
+        }
         if (serviceDeskMember) {
             return SERVICE_DESK_AUTHORITIES;
         }

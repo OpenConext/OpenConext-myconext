@@ -12,6 +12,7 @@ import myconext.invite.MockInvite;
 import myconext.model.Activity;
 import myconext.model.ActivityEvent;
 import myconext.model.EduID;
+import myconext.model.ExternalUser;
 import myconext.model.ServiceProvider;
 import myconext.model.ControlCode;
 import myconext.model.ExternalLinkedAccount;
@@ -1260,6 +1261,26 @@ class ServiceDeskControllerTest
                 .put("/myconext/api/servicedesk/users/{id}/unblock")
                 .then()
                 .statusCode(expectedStatus);
+    }
+
+    @Test
+    void serviceDeskMemberWithoutSecOpsIsLimited() {
+        //The same user as provisioned by the LocalDevelopmentAuthenticationFilter, but not a member of SecOps
+        ExternalUser member = new ExternalUser("mdoe", "mdoe@example.com", "Mary", "Doe", "example.com", null);
+        member.setServiceDeskMember(true);
+        externalUserRepository.save(member);
+
+        String userId = userRepository.findOneUserByEmail("mdoe@example.com").getId();
+        block(userId, "Fraud", 403);
+        unblock(userId, "Resolved", 403);
+        given().when().get("/myconext/api/servicedesk/stats").then().statusCode(403);
+
+        given().when().get("/myconext/api/servicedesk/me").then()
+                .statusCode(200)
+                .body("serviceDeskMember", equalTo(true))
+                .body("serviceDeskSecOps", equalTo(false));
+        given().when().get("/myconext/api/servicedesk/users").then().statusCode(200);
+        given().when().get("/myconext/api/servicedesk/user/12345").then().statusCode(200);
     }
 
     private void insertBlock(String userId, String institutionGuid) {
