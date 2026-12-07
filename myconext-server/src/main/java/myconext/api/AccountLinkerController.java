@@ -906,8 +906,9 @@ public class AccountLinkerController implements UserAuthentication {
 
         consumeLinkState(linkState, user.getId());
 
-        boolean validateNames = samlAuthenticationRequest.getAuthenticationContextClassReferences().contains(ACR.VALIDATE_NAMES);
-        boolean studentAffiliationRequired = samlAuthenticationRequest.getAuthenticationContextClassReferences().contains(ACR.AFFILIATION_STUDENT);
+        List<String> acrValues = samlAuthenticationRequest.getAuthenticationContextClassReferences();
+        boolean validateNames = ACR.containsAcr(acrValues, ACR.VALIDATE_NAMES);
+        boolean studentAffiliationRequired = ACR.containsAcr(acrValues, ACR.AFFILIATION_STUDENT);
 
         String location = this.magicLinkUrl + "?h=" + samlAuthenticationRequest.getHash();
 

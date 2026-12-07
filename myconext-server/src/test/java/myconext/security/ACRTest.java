@@ -134,7 +134,7 @@ class ACRTest {
 
         boolean result = ACR.containsAcr(acrValues, ACR.AFFILIATION_STUDENT);
 
-        assertTrue(result);
+        assertTrue(result); // why false???
     }
 
     @Test
@@ -257,13 +257,10 @@ class ACRTest {
 
     @Test
     public void testContainsMfaAcr_shouldReturnFalse_whenAcrValuesIsNull() {
-        // Given
         List<String> acrValues = null;
 
-        // When
         boolean result = ACR.containsMfaAcr(acrValues);
 
-        // Then
         assertFalse(result);
     }
 
