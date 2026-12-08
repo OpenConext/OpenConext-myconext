@@ -29,8 +29,21 @@ public class ACR {
     public static String IAP_HIGH_MFA = "https://refeds.org/assurance/IAP/high/mfa";
 
     public static List<String> allAccountLinkingContextClassReferences() {
-        return Arrays.asList(VALIDATE_NAMES, VALIDATE_NAMES_EXTERNAL, LINKED_INSTITUTION, AFFILIATION_STUDENT, IAP_MEDIUM, IAP_HIGH);
+        return Arrays.asList(LINKED_INSTITUTION, VALIDATE_NAMES, VALIDATE_NAMES_EXTERNAL, AFFILIATION_STUDENT, IAP_MEDIUM, IAP_HIGH);
     }
+
+    public static List<String> allMfaClassReferences() {
+        return Arrays.asList(
+            PROFILE_MFA,
+            LINKED_INSTITUTION_MFA,
+            VALIDATE_NAMES_MFA,
+            VALIDATE_NAMES_EXTERNAL_MFA,
+            AFFILIATION_STUDENT_MFA,
+            IAP_MEDIUM_MFA,
+            IAP_HIGH_MFA
+        );
+    }
+
 
     public static void initialize(String linkedInstitution,
                                   String validateNames,
@@ -102,7 +115,10 @@ public class ACR {
         }
 
         final String acrValueMfa = acrValue + MFA;
-        return acrValues.contains(acrValue) || acrValues.contains(acrValueMfa);
+        if (allMfaClassReferences().contains(acrValueMfa) && acrValues.contains(acrValueMfa)) {
+            return true;
+        }
+        return acrValues.contains(acrValue);
     }
 
     // Checks if any of the ACR values matches any ACR in the target list.
@@ -115,13 +131,14 @@ public class ACR {
         return targetAcrs.stream().anyMatch(targetAcr -> containsAcr(acrValues, targetAcr));
     }
 
-    // Checks if any of the ACR values ends with MFA suffix.
+    // Checks if any of the ACR values is one of the known MFA class references.
     public static boolean containsMfaAcr(List<String> acrValues) {
         if (acrValues == null) {
             return false;
         }
 
-        return acrValues.stream().anyMatch(acr -> acr.endsWith(MFA));
+        List<String> mfaReferences = allMfaClassReferences();
+        return acrValues.stream().anyMatch(mfaReferences::contains);
     }
     public static String explanationKeyWord(List<String> acrValues, boolean studentAffiliationPresent) {
         if (CollectionUtils.isEmpty(acrValues)) {

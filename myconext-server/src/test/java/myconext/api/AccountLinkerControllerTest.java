@@ -345,6 +345,34 @@ public class AccountLinkerControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
+    public void redirectWithValidateNamesMfa() throws IOException {
+        Map<Object, Object> body = new HashMap<>();
+        body.put("eduperson_principal_name", "some@institute.nl");
+        body.put("schac_home_organization", "mock.idp");
+        body.put("given_name", "Roger");
+        body.put("family_name", "Johnson");
+
+        String authnContext = readFile("request_authn_context_validated_name_mfa.xml");
+
+        User user = doRedirect(body, authnContext, "http://localhost:3004/saml/guest-idp/magic?h");
+        LinkedAccount linkedAccount = user.getLinkedAccounts().get(0);
+
+        assertEquals("Roger", linkedAccount.getGivenName());
+        assertEquals("Johnson", linkedAccount.getFamilyName());
+    }
+
+    @Test
+    public void redirectWithoutValidateNamesMfa() throws IOException {
+        Map<Object, Object> body = new HashMap<>();
+        body.put("eduperson_principal_name", "some@institute.nl");
+        body.put("schac_home_organization", "mock.idp");
+
+        String authnContext = readFile("request_authn_context_validated_name_mfa.xml");
+
+        doRedirect(body, authnContext, "http://localhost:3004/valid-name-missing/");
+    }
+
+    @Test
     public void spOidcLink() {
         Map res = given()
                 .when()
