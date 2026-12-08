@@ -134,7 +134,7 @@ class ACRTest {
 
         boolean result = ACR.containsAcr(acrValues, ACR.AFFILIATION_STUDENT);
 
-        assertTrue(result); // why false???
+        assertTrue(result);
     }
 
     @Test
