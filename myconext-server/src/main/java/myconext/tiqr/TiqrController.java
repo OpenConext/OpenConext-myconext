@@ -12,6 +12,7 @@ import myconext.activity.ActivityRecorder;
 import myconext.exceptions.ExpiredAuthenticationException;
 import myconext.exceptions.ForbiddenException;
 import myconext.exceptions.NotAcceptableException;
+import myconext.exceptions.TooManyRequestsException;
 import myconext.exceptions.UserNotFoundException;
 import myconext.manage.Manage;
 import myconext.model.SamlAuthenticationRequest;
@@ -33,8 +34,10 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.yaml.snakeyaml.Yaml;
 import tiqr.org.DefaultTiqrService;
+import tiqr.org.TiqrBlockedException;
 import tiqr.org.TiqrException;
 import tiqr.org.TiqrService;
+import tiqr.org.VerificationPolicy;
 import tiqr.org.model.*;
 import tiqr.org.secure.QRCodeGenerator;
 
@@ -43,10 +46,10 @@ import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
 
 import static myconext.crypto.HashGenerator.hash;
 import static myconext.log.MDCContext.logWithContext;
@@ -115,7 +118,14 @@ public class TiqrController implements UserAuthentication {
                 service,
                 tiqrConfiguration.getEncryptionSecret(),
                 tiqrConfiguration.getApns(),
-                tiqrConfiguration.getGcm());
+                tiqrConfiguration.getGcm(),
+                new VerificationPolicy(
+                        tiqrConfiguration.getMaxAttemptsPerAuthentication(),
+                        Duration.ofMinutes(tiqrConfiguration.getAuthenticationTimeToLiveMinutes()),
+                        tiqrConfiguration.getFreeConsecutiveFailures(),
+                        Duration.ofMinutes(tiqrConfiguration.getInitialBlockMinutes()),
+                        Duration.ofMinutes(tiqrConfiguration.getMaxBlockMinutes()),
+                        tiqrConfiguration.getMaxConsecutiveFailures()));
         this.registrationRepository = registrationRepository;
         this.authenticationRequestRepository = authenticationRequestRepository;
         this.userRepository = userRepository;
@@ -425,7 +435,11 @@ public class TiqrController implements UserAuthentication {
         User user = userRepository.findUserByEmailAndRateLimitedFalse(email)
                 .orElseThrow(() -> new UserNotFoundException(String.format("User %s not found", email)));
 
-        return doStartAuthentication(request, user, serviceName);
+        ResponseEntity<StartAuthentication> startAuthenticationResponseEntity = doStartAuthentication(request, user, serviceName);
+        // Only this SAML request can redeem a successful authentication, see doPollAuthentication
+        samlAuthenticationRequest.setTiqrSessionKey(startAuthenticationResponseEntity.getBody().getSessionKey());
+        authenticationRequestRepository.save(samlAuthenticationRequest);
+        return startAuthenticationResponseEntity;
     }
 
     private ResponseEntity<StartAuthentication> doStartAuthentication(HttpServletRequest request, User user, String serviceName) throws WriterException, IOException, TiqrException {
@@ -436,9 +450,10 @@ public class TiqrController implements UserAuthentication {
             LOG.info(String.format("Tiqr cookie present for user %s and push notifications are enabled, but not sending push notification. Encoded cookie value does not match username",
                     user.getEmail()));
         }
-        // Reset any outstanding suspensions
-        rateLimitEnforcer.unsuspendUserAfterTiqrSuccess(user);
-        boolean sendPushNotification = tiqrCookieValid.get() && this.tiqrConfiguration.isPushNotificationsEnabled();
+        // Never lift a block here: this endpoint is unauthenticated. Only a successful verification resets it
+        Optional<Instant> blockedUntil = tiqrService.blockedUntil(user.getId());
+        boolean sendPushNotification = tiqrCookieValid.get() && this.tiqrConfiguration.isPushNotificationsEnabled()
+                && blockedUntil.isEmpty();
 
         // Start Tiqr authentication -- pass the SP name?
         Authentication authentication = tiqrService.startAuthentication(
@@ -448,6 +463,10 @@ public class TiqrController implements UserAuthentication {
                 serviceName,
                 sendPushNotification);
         String authenticationUrl = authentication.getAuthenticationUrl();
+        if (blockedUntil.isPresent()) {
+            // The poll will show the user how long the block lasts
+            tiqrService.suspendAuthentication(authentication.getSessionKey());
+        }
 
         LOG.info(String.format("Started Tiqr authentication for user %s and sendPushNotification %s and authenticationURL %s",
                 user.getEmail(), sendPushNotification, authenticationUrl));
@@ -498,6 +517,12 @@ public class TiqrController implements UserAuthentication {
             authenticationRequestIdOptional.ifPresent(authenticationRequestId -> {
                 SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository.findById(authenticationRequestId)
                         .orElseThrow(() -> new ExpiredAuthenticationException("Expired samlAuthenticationRequest:" + authenticationRequestId));
+                // A successful authentication can only be redeemed once, and only by the SAML request that started it
+                String tiqrSessionKey = samlAuthenticationRequest.getTiqrSessionKey();
+                if (!StringUtils.hasText(tiqrSessionKey) || !MessageDigest.isEqual(
+                        tiqrSessionKey.getBytes(StandardCharsets.UTF_8), sessionKey.getBytes(StandardCharsets.UTF_8))) {
+                    throw new ForbiddenException("Tiqr authentication was not started for samlAuthenticationRequest: " + authenticationRequestId);
+                }
                 String requesterEntityId = samlAuthenticationRequest.getRequesterEntityId();
 
                 String userID = authentication.getUserID();
@@ -511,22 +536,16 @@ public class TiqrController implements UserAuthentication {
                 samlAuthenticationRequest.setHash(hash());
                 samlAuthenticationRequest.setTiqrFlow(true);
                 samlAuthenticationRequest.setUserId(userID);
+                samlAuthenticationRequest.setTiqrSessionKey(null);
                 authenticationRequestRepository.save(samlAuthenticationRequest);
 
                 pollAuthenticationResult.setRedirect(this.magicLinkUrl);
                 pollAuthenticationResult.setHash(samlAuthenticationRequest.getHash());
             });
         } else if (status.equals(AuthenticationStatus.SUSPENDED)) {
-            String userID = authentication.getUserID();
-            User user = userRepository.findById(userID).orElseThrow(() -> new UserNotFoundException(String.format("User %s not found", authentication.getUserDisplayName())));
-            Object suspendedUntil = user.getSurfSecureId().get(SURFSecureID.SUSPENDED_UNTIL);
-            // Can happen, because of race condition between unsuspending and Tiqr authentication
-            if (suspendedUntil != null) {
-                long time = suspendedUntil instanceof Date ? ((Date) suspendedUntil).getTime() : ((Instant) suspendedUntil).getEpochSecond();
-                pollAuthenticationResult.setSuspendedUntil(time);
-            } else {
-                pollAuthenticationResult.setSuspendedUntil(Instant.now().getEpochSecond());
-            }
+            // Epoch milliseconds, as expected by the GUI's
+            Instant suspendedUntil = tiqrService.blockedUntil(authentication.getUserID()).orElseGet(Instant::now);
+            pollAuthenticationResult.setSuspendedUntil(suspendedUntil.toEpochMilli());
         }
         return ResponseEntity.ok(pollAuthenticationResult);
     }
@@ -549,9 +568,29 @@ public class TiqrController implements UserAuthentication {
     private ResponseEntity<FinishEnrollment> doManualResponse(ManualResponse manualResponse) throws TiqrException {
         String sessionKey = manualResponse.getSessionKey();
         String response = manualResponse.getResponse();
-        //fingers crossed, in case of mismatch an exception is thrown
-        tiqrService.postAuthentication(new AuthenticationData(sessionKey, response));
+        try {
+            // The number of verifications is limited per authentication and per user by the tiqr library
+            tiqrService.postAuthentication(new AuthenticationData(sessionKey, response));
+        } catch (TiqrBlockedException e) {
+            suspendAuthenticationWhenBlocked(sessionKey);
+            throw new TooManyRequestsException(e.getMessage());
+        } catch (TiqrException e) {
+            suspendAuthenticationWhenBlocked(sessionKey);
+            throw e;
+        }
         return ResponseEntity.ok(new FinishEnrollment("ok"));
+    }
+
+    // Show the user, through the poll, until when verifications are blocked
+    private void suspendAuthenticationWhenBlocked(String sessionKey) {
+        try {
+            Authentication authentication = tiqrService.authenticationStatus(sessionKey);
+            if (tiqrService.blockedUntil(authentication.getUserID()).isPresent()) {
+                tiqrService.suspendAuthentication(sessionKey);
+            }
+        } catch (TiqrException e) {
+            //Unknown sessionKey, nothing to suspend
+        }
     }
 
     /*
@@ -579,43 +618,38 @@ public class TiqrController implements UserAuthentication {
     @PostMapping(value = "/authentication", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     @Hidden
     public ResponseEntity<Object> doAuthentication(@ModelAttribute AuthenticationData authenticationData) {
-        String metaDataIdentity = authenticationData.getUserId();
         /*
-         * This used to be the userID, but in https://github.com/OpenConext/OpenConext-myconext/issues/552 this has
-         * changed to the registrationID. We need to try them both to be backwards compatible
+         * The posted userId is not trusted: the tiqr library verifies against the user of the sessionKey, checks that
+         * the posted userId (registration ID or, backwards compatible, user ID) belongs to it and limits the number of
+         * verifications for that user.
          */
-        Optional<Registration> optionalRegistration = registrationRepository.findById(metaDataIdentity);
-        Optional<User> optionalUser = optionalRegistration
-                .map(registration -> userRepository.findById(registration.getUserId()))
-                .flatMap(Function.identity());
-        User user = optionalUser
-                .orElseGet(() -> userRepository.findById(metaDataIdentity)
-                        .orElseThrow(() -> new UserNotFoundException("User not found with authenticationData#userId:" + metaDataIdentity)));
-
-        if (!rateLimitEnforcer.isUserAllowedTiqrVerification(user)) {
-            return ResponseEntity.ok("ERROR");
-        }
+        String sessionKey = authenticationData.getSessionKey();
         try {
             tiqrService.postAuthentication(authenticationData);
 
-            LOG.info(String.format("Successful authentication for user %s, %s after response %s from Tiqr app",
-                    user.getEmail(), user.getId(), authenticationData.getResponse()));
-
-            rateLimitEnforcer.unsuspendUserAfterTiqrSuccess(user);
+            LOG.info(String.format("Successful authentication for user %s after response from Tiqr app",
+                    userIdOfAuthentication(sessionKey)));
             return ResponseEntity.ok("OK");
         } catch (TiqrException | RuntimeException e) {
             //Do not show stacktrace
-            LOG.error(String.format("Exception during authentication for user %s, %s message %s",
-                    user.getEmail(),
-                    user.getId(),
+            LOG.error(String.format("Exception during authentication for user %s (posted userId %s) message %s",
+                    userIdOfAuthentication(sessionKey),
+                    authenticationData.getUserId(),
                     e.getMessage()));
-            rateLimitEnforcer.suspendUserAfterTiqrFailure(user);
             try {
-                tiqrService.suspendAuthentication(authenticationData.getSessionKey());
+                tiqrService.suspendAuthentication(sessionKey);
             } catch (TiqrException ex) {
                 //Normally bad practice, but nothing can be done about it
             }
             return ResponseEntity.ok("ERROR");
+        }
+    }
+
+    private String userIdOfAuthentication(String sessionKey) {
+        try {
+            return tiqrService.authenticationStatus(sessionKey).getUserID();
+        } catch (TiqrException e) {
+            return "unknown";
         }
     }
 

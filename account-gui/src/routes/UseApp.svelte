@@ -21,6 +21,7 @@
 
     let showSpinner = true;
     let timeOut = false;
+    let failed = false;
     let qrCode = "";
     let url = "";
     let showQrCode = false;
@@ -68,10 +69,11 @@
                 .then(() => {
                     //Do nothing the next poll will be successful
                     wrongResponse = false;
-                }).catch(() => {
+                }).catch(res => {
                 totp = Array(6).fill("");
                 showSpinner = false;
-                wrongResponse = true;
+                // 429: too many incorrect responses, the poll shows how long to wait
+                wrongResponse = res.status !== 429;
                 tick().then(() => refs[0].focus().focus());
 
             })
@@ -98,11 +100,16 @@
                             successResult = res;
                         }
                         suspendedResult = res.status === authenticationStatus.SUSPENDED ? res : null;
-                        return success || timeOut;
+                        // Too many incorrect responses, a new authentication must be started
+                        failed = res.status === authenticationStatus.FAILED;
+                        return success || failed || timeOut;
                     },
                     interval: 1000,
-                    maxAttempts: 60 * 15 // 15 minute timeout
+                    maxAttempts: 60 * 5 // 5 minute timeout, the server does not accept responses after 5 minutes
                 }).then(() => {
+                    if (failed) {
+                        return;
+                    }
                     Cookies.set(cookieNames.LOGIN_PREFERENCE, loginPreferences.APP, {
                         expires: 365,
                         secure: true,
@@ -200,6 +207,14 @@
 
 {#if showSpinner}
     <Spinner/>
+{:else if failed}
+    <h2 class="header">{I18n.t("UseApp.Failed")}</h2>
+    <p class="time-out">
+        <span>{I18n.t("UseApp.FailedInfoFirst")}</span>
+        <a href="/"
+           on:click|preventDefault|stopPropagation={() => window.location.reload(true)}>{I18n.t("UseApp.TimeOutInfoLink")}</a>
+        <span>{I18n.t("UseApp.TimeOutInfoLast")}</span>
+    </p>
 {:else if timeOut}
     <h2 class="header">{I18n.t("UseApp.TimeOut")}</h2>
     <p class="time-out">

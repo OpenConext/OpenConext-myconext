@@ -12,6 +12,14 @@ rateLimitResetMinutes: 30
 smsRateLimitThreshold: 5
 smsRateLimitResetMinutes: 1440
 smsSendingDelayInMillis: 2500
+# Limits on verifying tiqr responses (per authentication and per user across authentications)
+maxAttemptsPerAuthentication: 3
+authenticationTimeToLiveMinutes: 5
+freeConsecutiveFailures: 3
+initialBlockMinutes: 1
+maxBlockMinutes: 1440
+# Permanent block until the app is re-enrolled (NIST SP 800-63B: at most 100)
+maxConsecutiveFailures: 100
 
 apns:
   serverHost: "localhost"

@@ -662,6 +662,8 @@ const en = {
     "TimeOutInfoFirst": "Your session timed out. Press this ",
     "TimeOutInfoLast": " to try again.",
     "TimeOutInfoLink": "link",
+    "Failed": "Verification failed",
+    "FailedInfoFirst": "The code was entered incorrectly too many times. Press this ",
     "ResponseIncorrect": "The code is invalid.",
     "SuspendedResult": "The verification from your eduID app failed. ",
     "AccountNotSuspended": "You can try again.",

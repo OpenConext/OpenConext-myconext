@@ -67,6 +67,10 @@ public class SamlAuthenticationRequest implements Serializable {
     @Setter
     private boolean tiqrFlow;
 
+    // The sessionKey of the tiqr authentication started for this request. Cleared when the hash is issued
+    @Setter
+    private String tiqrSessionKey;
+
     @Setter
     private boolean rememberMe;
 

@@ -660,6 +660,8 @@ const nl = {
     "TimeOutInfoFirst": "Je sessie is verlopen. Druk op deze ",
     "TimeOutInfoLast": " om het opnieuw te proberen.",
     "TimeOutInfoLink": "link",
+    "Failed": "Verificatie mislukt",
+    "FailedInfoFirst": "De code is te vaak onjuist ingevoerd. Druk op deze ",
     "ResponseIncorrect": "De code is niet juist.",
     "SuspendedResult": "De controle van je eduID app is mislukt. ",
     "AccountNotSuspended": "Je kan het opnieuw proberen.",

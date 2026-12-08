@@ -21,7 +21,12 @@ import tiqr.org.secure.OCRA;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
+import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -484,7 +489,9 @@ public class TiqrControllerTest extends AbstractIntegrationTest {
                 .as(new TypeRef<>() {
                 });
         assertEquals(AuthenticationStatus.SUSPENDED.name(), newStatus.get("status"));
-        long suspendedUntil = Long.parseLong(newStatus.get(SURFSecureID.SUSPENDED_UNTIL));
+        //Not blocked yet, so the user can try again now
+        long suspendedUntil = Long.parseLong(newStatus.get("suspendedUntil"));
+        assertTrue(suspendedUntil <= Instant.now().toEpochMilli());
 
         s = given()
                 .contentType(ContentType.URLENC)
@@ -506,8 +513,188 @@ public class TiqrControllerTest extends AbstractIntegrationTest {
                 .as(new TypeRef<>() {
                 });
         assertEquals(AuthenticationStatus.SUSPENDED.name(), newStatus.get("status"));
-        long suspendedUntilNext = Long.parseLong(newStatus.get(SURFSecureID.SUSPENDED_UNTIL));
-        assertTrue(suspendedUntilNext > suspendedUntil);
+
+        //The third failure uses the last attempt of this authentication
+        s = appAuthentication(sessionKey, samlAuthenticationRequest.getUserId(), "nope");
+        assertEquals("ERROR", s);
+        assertEquals(AuthenticationStatus.FAILED.name(), pollStatus(sessionKey, samlAuthenticationRequest.getId()).get("status"));
+    }
+
+    /*
+     * Port of the reported proof of concept: an anonymous attacker starts authentications for the victim with their
+     * own SAML request and guesses the manual response.
+     */
+    @Test
+    public void bruteForceManualResponseIsBlocked() throws Exception {
+        SamlAuthenticationRequest victimRequest = doEnrollmment(true);
+        String victimUserId = victimRequest.getUserId();
+        String attackerRequestId = samlAuthnRequest();
+
+        //First authentication: three wrong guesses, then the authentication is FAILED
+        String sessionKey = startAuthentication(attackerRequestId);
+        for (int i = 0; i < 3; i++) {
+            manualResponse(sessionKey, wrongResponse(sessionKey, victimUserId), 400);
+        }
+        assertEquals(AuthenticationStatus.FAILED.name(), pollStatus(sessionKey, attackerRequestId).get("status"));
+        manualResponse(sessionKey, correctResponse(sessionKey, victimUserId), 400);
+        assertEquals(AuthenticationStatus.FAILED.name(), pollStatus(sessionKey, attackerRequestId).get("status"));
+
+        //Second authentication: the fourth consecutive failure blocks the victim
+        String nextSessionKey = startAuthentication(attackerRequestId);
+        manualResponse(nextSessionKey, wrongResponse(nextSessionKey, victimUserId), 400);
+        Registration registration = registrationRepository.findRegistrationByUserId(victimUserId).get();
+        assertEquals(4, registration.getConsecutiveFailures());
+        assertTrue(registration.getBlockedUntil().isAfter(Instant.now().plusSeconds(50)));
+
+        //Blocked: even the correct response is refused
+        manualResponse(nextSessionKey, correctResponse(nextSessionKey, victimUserId), 429);
+        Map<String, String> status = pollStatus(nextSessionKey, attackerRequestId);
+        assertEquals(AuthenticationStatus.SUSPENDED.name(), status.get("status"));
+        assertTrue(Long.parseLong(status.get("suspendedUntil")) > Instant.now().plusSeconds(50).toEpochMilli());
+        assertNull(status.get("hash"));
+
+        //A new authentication does not lift the block
+        String thirdSessionKey = startAuthentication(attackerRequestId);
+        assertEquals(AuthenticationStatus.SUSPENDED.name(), pollStatus(thirdSessionKey, attackerRequestId).get("status"));
+        manualResponse(thirdSessionKey, correctResponse(thirdSessionKey, victimUserId), 429);
+        assertNotNull(registrationRepository.findRegistrationByUserId(victimUserId).get().getBlockedUntil());
+    }
+
+    @Test
+    public void concurrentManualResponsesAreLimited() throws Exception {
+        SamlAuthenticationRequest samlAuthenticationRequest = doEnrollmment(true);
+        String sessionKey = startAuthentication(samlAuthenticationRequest.getId());
+        String wrongResponse = wrongResponse(sessionKey, samlAuthenticationRequest.getUserId());
+
+        int threads = 20;
+        ExecutorService executor = Executors.newFixedThreadPool(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> futures = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            futures.add(executor.submit(() -> {
+                start.await();
+                return given()
+                        .contentType(ContentType.JSON)
+                        .body(Map.of("sessionKey", sessionKey, "response", wrongResponse))
+                        .post("/tiqr/manual-response")
+                        .statusCode();
+            }));
+        }
+        start.countDown();
+        for (Future<Integer> future : futures) {
+            assertNotEquals(200, future.get());
+        }
+        executor.shutdown();
+
+        Authentication authentication = authenticationRepository.findAuthenticationBySessionKey(sessionKey).get();
+        assertEquals(3, authentication.getVerificationAttempts());
+        assertEquals(AuthenticationStatus.FAILED, authentication.getStatus());
+        assertTrue(registrationRepository.findRegistrationByUserId(samlAuthenticationRequest.getUserId()).get().getConsecutiveFailures() <= 3);
+    }
+
+    @Test
+    public void appAuthenticationWithOtherUserIdIsRejected() throws Exception {
+        SamlAuthenticationRequest samlAuthenticationRequest = doEnrollmment(true);
+        String sessionKey = startAuthentication(samlAuthenticationRequest.getId());
+
+        //The attacker posts their own userId to avoid the throttling of the victim
+        String s = appAuthentication(sessionKey, "attacker-user-id", correctResponse(sessionKey, samlAuthenticationRequest.getUserId()));
+        assertEquals("ERROR", s);
+        assertNotEquals(AuthenticationStatus.SUCCESS.name(), pollStatus(sessionKey, samlAuthenticationRequest.getId()).get("status"));
+    }
+
+    @Test
+    public void successfulAuthenticationOnlyRedeemedOnceByStartingRequest() throws Exception {
+        SamlAuthenticationRequest samlAuthenticationRequest = doEnrollmment(true);
+        String sessionKey = startAuthentication(samlAuthenticationRequest.getId());
+        manualResponse(sessionKey, correctResponse(sessionKey, samlAuthenticationRequest.getUserId()), 200);
+
+        //Another SAML request can not redeem the successful authentication
+        String otherRequestId = samlAuthnRequest();
+        given()
+                .queryParam("sessionKey", sessionKey)
+                .queryParam("id", otherRequestId)
+                .get("/tiqr/poll-authentication")
+                .then()
+                .statusCode(403);
+
+        Map<String, String> status = pollStatus(sessionKey, samlAuthenticationRequest.getId());
+        assertEquals(AuthenticationStatus.SUCCESS.name(), status.get("status"));
+        assertNotNull(status.get("hash"));
+
+        //Only once
+        given()
+                .queryParam("sessionKey", sessionKey)
+                .queryParam("id", samlAuthenticationRequest.getId())
+                .get("/tiqr/poll-authentication")
+                .then()
+                .statusCode(403);
+    }
+
+    @Test
+    public void retryManualResponseAfterWrongResponse() throws Exception {
+        SamlAuthenticationRequest samlAuthenticationRequest = doEnrollmment(true);
+        String userId = samlAuthenticationRequest.getUserId();
+        String sessionKey = startAuthentication(samlAuthenticationRequest.getId());
+
+        manualResponse(sessionKey, wrongResponse(sessionKey, userId), 400);
+        manualResponse(sessionKey, correctResponse(sessionKey, userId), 200);
+
+        assertEquals(AuthenticationStatus.SUCCESS.name(), pollStatus(sessionKey, samlAuthenticationRequest.getId()).get("status"));
+        assertEquals(0, registrationRepository.findRegistrationByUserId(userId).get().getConsecutiveFailures());
+    }
+
+    private String startAuthentication(String authenticationRequestId) {
+        Map<String, Object> results = given()
+                .body(new TiqrRequest(authenticationRequestId, "jdoe@example.com"))
+                .contentType(ContentType.JSON)
+                .post("/tiqr/start-authentication")
+                .as(new TypeRef<>() {
+                });
+        return (String) results.get("sessionKey");
+    }
+
+    private void manualResponse(String sessionKey, String response, int expectedStatusCode) {
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of("sessionKey", sessionKey, "response", response))
+                .post("/tiqr/manual-response")
+                .then()
+                .statusCode(expectedStatusCode);
+    }
+
+    private String appAuthentication(String sessionKey, String userId, String response) {
+        return given()
+                .contentType(ContentType.URLENC)
+                .formParam("sessionKey", sessionKey)
+                .formParam("userId", userId)
+                .formParam("response", response)
+                .formParam("language", "en")
+                .formParam("operation", "login")
+                .formParam("notificationType", "APNS")
+                .formParam("notificationAddress", "1234567890")
+                .post("/tiqr/authentication")
+                .asString();
+    }
+
+    private Map<String, String> pollStatus(String sessionKey, String authenticationRequestId) {
+        return given()
+                .queryParam("sessionKey", sessionKey)
+                .queryParam("id", authenticationRequestId)
+                .get("/tiqr/poll-authentication")
+                .as(new TypeRef<>() {
+                });
+    }
+
+    private String correctResponse(String sessionKey, String userId) throws Exception {
+        Authentication authentication = authenticationRepository.findAuthenticationBySessionKey(sessionKey).get();
+        Registration registration = registrationRepository.findRegistrationByUserId(userId).get();
+        String decryptedSecret = this.decryptRegistrationSecret(registration.getSecret());
+        return OCRA.generateOCRA(decryptedSecret, authentication.getChallenge(), sessionKey);
+    }
+
+    private String wrongResponse(String sessionKey, String userId) throws Exception {
+        return String.format("%06d", (Integer.parseInt(correctResponse(sessionKey, userId)) + 1) % 1_000_000);
     }
 
     @Test

@@ -23,8 +23,4 @@ public class SURFSecureID {
 
     public static final String SMS_RATE_LIMIT_UPDATED = "sms-rate-limit-updated";
 
-    public static final String SUSPENDED_UNTIL = "suspendedUntil";
-
-    public static final String SUSPENDED_ATTEMPTS = "suspendedAttempts";
-
 }

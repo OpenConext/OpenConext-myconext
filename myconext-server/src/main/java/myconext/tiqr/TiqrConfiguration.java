@@ -23,6 +23,13 @@ public class TiqrConfiguration {
     private int smsRateLimitThreshold = 5;
     private int smsRateLimitResetMinutes = 1440;
     private int smsSendingDelayInMillis = 2500;
+    // Limits on verifying tiqr responses, see tiqr.org.VerificationPolicy
+    private int maxAttemptsPerAuthentication = 3;
+    private int authenticationTimeToLiveMinutes = 5;
+    private int freeConsecutiveFailures = 3;
+    private int initialBlockMinutes = 1;
+    private int maxBlockMinutes = 1440;
+    private int maxConsecutiveFailures = 100;
 
 
     private APNSConfiguration apns;
