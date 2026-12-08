@@ -169,6 +169,15 @@ class ACRTest {
     }
 
     @Test
+    void testContainsAcr_NotExistingMfa() {
+        List<String> acrValues = Collections.singletonList(ACR.AFFILIATION_STUDENT_MFA);
+
+        boolean result = ACR.containsAcr(acrValues, "doesNotExist/mfa");
+
+        assertFalse(result);
+    }
+
+    @Test
     void testContainsAcr_EmptyList() {
         List<String> acrValues = Collections.emptyList();
 
@@ -248,6 +257,19 @@ class ACRTest {
         List<String> acrValues = Arrays.asList(
                 ACR.AFFILIATION_STUDENT,
                 ACR.VALIDATE_NAMES
+        );
+
+        boolean result = ACR.containsMfaAcr(acrValues);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void testContainsMfaAcr_NonExistingAcr() {
+        List<String> acrValues = Arrays.asList(
+                ACR.AFFILIATION_STUDENT,
+                ACR.VALIDATE_NAMES,
+                "nonExisting/mfa"
         );
 
         boolean result = ACR.containsMfaAcr(acrValues);
