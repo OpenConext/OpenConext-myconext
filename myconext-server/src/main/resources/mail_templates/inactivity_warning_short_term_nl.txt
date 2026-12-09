@@ -4,7 +4,7 @@ We willen je eraan herinneren dat je een eduID al {{inactivity_period_nl}} niet 
 
 {{> inactivity_services_nl.txt}}
 
-Wil je je eduID behouden? Log dan in op mijn.eduid.nl. Zorg ervoor dat je eduID up-to-date blijft. Denk hierbij aan gegevens zoals je e-mailadres en hoe je wilt inloggen. Je vindt dit terug onder 'Veiligheid'.
+Wil je je eduID behouden? Log dan in op {{mySurfConextURL}}. Zorg ervoor dat je eduID up-to-date blijft. Denk hierbij aan gegevens zoals je e-mailadres en hoe je wilt inloggen. Je vindt dit terug onder 'Veiligheid'.
 
 Met vriendelijke groet,
 Team eduID

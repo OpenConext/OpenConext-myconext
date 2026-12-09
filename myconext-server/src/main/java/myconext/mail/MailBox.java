@@ -126,21 +126,18 @@ public class MailBox {
     public void sendAccountConfirmation(User user) {
         String title = this.getTitle("account_confirmation", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         sendMail("account_confirmation", title, variables, preferredLanguage(user), user.getEmail(), false);
     }
 
     public void sendInstitutionMailWarning(User user) {
         String title = this.getTitle("institution_mail_warning", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         sendMail("institution_mail_warning", title, variables, preferredLanguage(user), user.getEmail(), false, emailFromAppNudge);
     }
 
     public void sendUserInactivityMail(User user, Map<String, String> localeVariables, boolean firstTwoWarnings) {
         String title = this.getTitle(firstTwoWarnings ? "inactivity_warning_years_ahead" : "inactivity_warning_short_term", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         String language = preferredLanguage(user);
         List<String> serviceNames = user.getEduIDS().stream()
                 .map(eduID -> eduID.getServices())
@@ -158,7 +155,6 @@ public class MailBox {
     public void sendNudgeAppMail(User user) {
         String title = this.getTitle("nudge_eduid_app", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         sendMail("nudge_eduid_app", title, variables, preferredLanguage(user), user.getEmail(), false, emailFromAppNudge);
     }
 
@@ -197,7 +193,6 @@ public class MailBox {
     public void sendNewDevice(User user, UserLogin userLogin) {
         String title = this.getTitle("new_device", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("ipAddress", userLogin.getLookupAddress());
         variables.put("ipLocation", userLogin.getIpLocation());
         sendMail("new_device", title, variables, preferredLanguage(user), user.getEmail(), false, emailFromNewDevice);
@@ -222,7 +217,6 @@ public class MailBox {
     public void sendServiceDeskUpdateEmail(User user, String newMail, String hash) {
         String title = this.getTitle("service_desk_update_email", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("hash", hash);
         sendMail("service_desk_update_email", title, variables, preferredLanguage(user), newMail, false);
     }
@@ -241,7 +235,6 @@ public class MailBox {
     public void sendVerificationCode(User user, String verificationCode) {
         String title = this.getTitle("verification_code", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("verificationCode", verificationCode);
         sendMail("verification_code", title, variables, preferredLanguage(user), user.getEmail(), true);
     }
@@ -249,7 +242,6 @@ public class MailBox {
     public void sendServiceDeskControlCode(User user, ControlCode controlCode) {
         String title = this.getTitle("service_desk_control_code", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("controlCode", controlCode);
         sendMail("service_desk_control_code", title, variables, preferredLanguage(user), user.getEmail(), true);
     }
@@ -258,7 +250,6 @@ public class MailBox {
         String title = this.getTitle("linked_account_added_eduid", user);
         Map<String, Object> variables = variables(user, title);
         variables.put("institutionName", institutionName);
-        variables.put("mySurfConextURL", mySURFconextURL);
         sendMail("linked_account_added_eduid", title, variables, preferredLanguage(user), user.getEmail(), false);
     }
 
@@ -272,7 +263,6 @@ public class MailBox {
     public void sendUserValidated(User user, UpdateExternalEduID externalEduID, String source) {
         String title = this.getTitle("account_validated", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("dateOfBirth", externalEduID.getDateOfBirth());
         variables.put("source", source);
         variables.put("firstName", externalEduID.getFirstName());
@@ -283,7 +273,6 @@ public class MailBox {
     public void sendErrorMail(Map<String, Object> json, User user) {
         String title = this.getTitle("error_email", user);
         Map<String, Object> variables = variables(user, title);
-        variables.put("mySurfConextURL", mySURFconextURL);
         variables.put("json", objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json));
         sendMail("error_email", title, variables, preferredLanguage(user), errorEmail, false);
     }
@@ -331,6 +320,8 @@ public class MailBox {
                 throw new IllegalArgumentException(String.format("Not sending email to %s because email was already send at %s", to, byEmail.get().getSendAt()));
             }
         }
+        //Mobile requests override this with the loginSURFconextURL
+        variables.putIfAbsent("mySurfConextURL", mySURFconextURL);
 
         String html = this.mailTemplate(String.format("%s_%s.html", templateName, language), variables);
         String text = this.mailTemplate(String.format("%s_%s.txt", templateName, language), variables);

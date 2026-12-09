@@ -4,7 +4,7 @@ We want to remind you that you have an eduID account that you haven't used for {
 
 {{> inactivity_services_en.txt}}
 
-Want to keep your eduID? Log in at mijn.eduid.nl to keep your account active. Make sure your eduID is up-to-date by checking details like your email address and login preferences. You can find this under 'Security'.
+Want to keep your eduID? Log in at {{mySurfConextURL}} to keep your account active. Make sure your eduID is up-to-date by checking details like your email address and login preferences. You can find this under 'Security'.
 
 Kind regards,
 Team eduID
