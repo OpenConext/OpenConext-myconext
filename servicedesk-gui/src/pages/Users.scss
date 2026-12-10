@@ -1,3 +1,5 @@
+@use '../styles/vars' as *;
+
 .users {
     &__content {
         display: flex;
@@ -218,5 +220,78 @@
     &__summary {
         color: var(--muted-foreground);
         font-size: var(--text-sm-font-size);
+    }
+
+    // phones and small tablets: every user becomes a stacked card instead of a wide scrolling table
+    @media (max-width: $medium) {
+        &__content {
+            padding: 0 calc(var(--spacing) * 4);
+        }
+
+        &__search {
+            width: 100%;
+        }
+
+        &__result-count {
+            margin-left: 0;
+        }
+
+        &__table {
+            display: block;
+            min-width: 0;
+            border: 0;
+            background-color: transparent;
+
+            tbody {
+                display: flex;
+                flex-direction: column;
+                gap: calc(var(--spacing) * 3);
+            }
+
+            tr {
+                margin: 0;
+                border: 1px solid var(--border);
+                border-radius: var(--radius-lg);
+                background-color: var(--card);
+            }
+
+            td {
+                height: auto;
+                gap: calc(var(--spacing) * 4);
+                align-items: center;
+                padding: calc(var(--spacing) * 3);
+                min-width: 0;
+                text-align: right;
+
+                &:before {
+                    flex: none;
+                    color: var(--muted-foreground);
+                }
+            }
+        }
+
+        &__name-text,
+        &__badges {
+            justify-content: flex-end;
+        }
+
+        &__email,
+        &__id {
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        &__zero-row td {
+            display: block;
+            padding: 0;
+
+            &:before {
+                content: none;
+            }
+        }
+
+        &__zero-state {
+            border: 1px solid var(--border);
+        }
     }
 }

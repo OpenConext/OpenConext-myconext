@@ -491,7 +491,10 @@ export const Users = () => {
                                         }
                                     }}
                                 >
-                                    <TableCell className="users__name">
+                                    <TableCell
+                                        className="users__name"
+                                        data-label={I18n.t('users.columns.name')}
+                                    >
                                         <Tooltip>
                                             <TooltipTrigger
                                                 render={<span />}
@@ -514,11 +517,12 @@ export const Users = () => {
                                     </TableCell>
                                     <TableCell
                                         className="users__email"
+                                        data-label={I18n.t('users.columns.email')}
                                         title={user.email}
                                     >
                                         {user.email}
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell data-label={I18n.t('users.columns.mfa')}>
                                         <div className="users__badges">
                                             {user.mfaMethods.length === 0
                                                 ? '–'
@@ -545,7 +549,7 @@ export const Users = () => {
                                                   )}
                                         </div>
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell data-label={I18n.t('users.columns.affiliations')}>
                                         <div className="users__badges">
                                             {user.affiliations.length === 0 ? (
                                                 <Badge variant="outline">
@@ -567,7 +571,7 @@ export const Users = () => {
                                             )}
                                         </div>
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell data-label={I18n.t('users.columns.roles')}>
                                         <div className="users__badges">
                                             {user.roles.map((name) => (
                                                 <Badge
@@ -582,7 +586,10 @@ export const Users = () => {
                                             ))}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="users__id">
+                                    <TableCell
+                                        className="users__id"
+                                        data-label={I18n.t('users.columns.id')}
+                                    >
                                         {user.eduId}
                                     </TableCell>
                                 </TableRow>
