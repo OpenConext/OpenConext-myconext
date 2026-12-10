@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 
-import { sanitizeHtml } from '@myconext/shared-gui';
 import { Button } from '@surfnet/curve-react';
 
 import { configuration } from '../api';
 import { LandingInfo } from '../components/LandingInfo';
 import FrontDesk from '../icons/frontdesk.svg';
-import I18n from '../locale/I18n';
+import I18n, { tHtml } from '../locale/I18n';
 import type { Config } from '../stores/AppStore';
 import './Login.scss';
 
@@ -43,9 +42,7 @@ export const Login = () => {
                         <h1
                             className="header-title"
                             dangerouslySetInnerHTML={{
-                                __html: sanitizeHtml(
-                                    I18n.t('landing.header.title'),
-                                ),
+                                __html: tHtml('landing.header.title'),
                             }}
                         />
                         <Button
@@ -58,9 +55,7 @@ export const Login = () => {
                         <p
                             className="sup"
                             dangerouslySetInnerHTML={{
-                                __html: sanitizeHtml(
-                                    I18n.t('landing.header.sup'),
-                                ),
+                                __html: tHtml('landing.header.sup'),
                             }}
                         />
                     </div>

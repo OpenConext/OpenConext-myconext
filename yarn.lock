@@ -975,10 +975,10 @@
   resolved "https://registry.yarnpkg.com/@solid-primitives/utils/-/utils-6.4.1.tgz#aaa9006ac9dfa7b99b1060ab78669a8723ab2962"
   integrity sha512-ISSB5QX1qP2ynrheIpYwc4oKR5Ny4siNuUyf1qZniy+Il+p/PtDB0QK1Dnle8noiHpwRD3gpPdubOC3qI/Zamg==
 
-"@surfnet/curve-react@^3.0.0":
-  version "3.0.0"
-  resolved "https://registry.yarnpkg.com/@surfnet/curve-react/-/curve-react-3.0.0.tgz#8aabfa82efa914c4478d18230f6de728101abc4c"
-  integrity sha512-z+b1IPeD/O2srZ5OswciTjSvjzwTi6eVGc8bI5HptLrM4Bn3DFx7L/bdTwgQwzFr7dlkh0199+oZTaftTxswQw==
+"@surfnet/curve-react@^4.0.0":
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/@surfnet/curve-react/-/curve-react-4.0.0.tgz#b0ef63e01e47bd360a0a95ab7568085eb6bbc0e9"
+  integrity sha512-kfbv6AyQetvjhSywZ9fNm4c+Y/6xw3rrd1j77AHImwKacs+RO7zXUx94NaO/AuhxnqsSLzT6ciBeWgt1HLET8A==
   dependencies:
     "@base-ui/react" "1.5.0"
     "@tanstack/react-table" "^9.3.1"

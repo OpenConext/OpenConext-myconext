@@ -17,6 +17,7 @@ import {
 } from '@surfnet/curve-react';
 import { useMutation } from '@tanstack/react-query';
 
+import { escapeHtml } from '../../utils/escapeHtml';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import './UserFeedbackWidget.scss';
 
@@ -263,9 +264,9 @@ export const UserFeedbackWidget = ({
                                             dangerouslySetInnerHTML={{
                                                 __html: sanitizeHtml(
                                                     t('feedback.helpInfo', {
-                                                        email:
-                                                            config?.supportEmail ??
-                                                            '',
+                                                        email: escapeHtml(
+                                                            config?.supportEmail,
+                                                        ),
                                                     }),
                                                 ),
                                             }}

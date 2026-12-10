@@ -4,7 +4,7 @@ import { Badge } from '@surfnet/curve-react';
 import badge from '../icons/chatgpt/badge.webp';
 import desk from '../icons/chatgpt/desk.webp';
 import screen from '../icons/chatgpt/screen.webp';
-import I18n from '../locale/I18n';
+import I18n, { tHtml } from '../locale/I18n';
 import './LandingInfo.scss';
 
 type InfoBlock = [title: string, html: string, adminFunction: boolean];
@@ -52,7 +52,7 @@ export const LandingInfo = () => {
                 <div className="landing-footer">
                     <p
                         dangerouslySetInnerHTML={{
-                            __html: sanitizeHtml(I18n.t('landing.footer')),
+                            __html: tHtml('landing.footer'),
                         }}
                     />
                 </div>

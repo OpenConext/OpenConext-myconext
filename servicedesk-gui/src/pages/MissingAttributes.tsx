@@ -1,10 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 
-import { sanitizeHtml } from '@myconext/shared-gui';
 import { Button } from '@surfnet/curve-react';
 
 import WarningLogo from '../icons/undraw_warning_qn4r.svg';
-import I18n from '../locale/I18n';
+import I18n, { tHtml } from '../locale/I18n';
 import './Forbidden.scss';
 
 // The server redirects here when the identity provider does not release all required attributes
@@ -18,9 +17,7 @@ const MissingAttributes = () => {
                 <p>{I18n.t('missingAttributes.info')}</p>
                 <p
                     dangerouslySetInnerHTML={{
-                        __html: sanitizeHtml(
-                            I18n.t('missingAttributes.contact'),
-                        ),
+                        __html: tHtml('missingAttributes.contact'),
                     }}
                 />
                 <WarningLogo />

@@ -22,6 +22,7 @@ export type {
     AppTranslationOverride,
 } from './types/translation';
 export { sanitizeHtml } from './utils/sanitizeHtml';
+export { escapeHtml, escapeHtmlValues } from './utils/escapeHtml';
 export {
     getParameterByName,
     replaceQueryParameter,

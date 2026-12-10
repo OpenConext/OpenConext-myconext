@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
-import { OtpInput, sanitizeHtml } from '@myconext/shared-gui';
+import { OtpInput } from '@myconext/shared-gui';
 import { Button, Separator, Switch } from '@surfnet/curve-react';
 
 import {
@@ -12,7 +12,7 @@ import {
 } from '../api';
 import { RejectIdentityDialog } from '../components/RejectIdentityDialog';
 import CalendarIcon from '../icons/calendar-alt.svg';
-import I18n from '../locale/I18n';
+import I18n, { tHtml } from '../locale/I18n';
 import { useAppStore } from '../stores/AppStore';
 import { isEmpty } from '../utils/Utils';
 import './Control.scss';
@@ -132,9 +132,7 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                     <p
                         className="inner-html"
                         dangerouslySetInnerHTML={{
-                            __html: sanitizeHtml(
-                                I18n.t('control.error', error),
-                            ),
+                            __html: tHtml('control.error', error),
                         }}
                     />
                 </div>
@@ -154,11 +152,9 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                             />
                             <span
                                 dangerouslySetInnerHTML={{
-                                    __html: sanitizeHtml(
-                                        I18n.t(
-                                            `control.validations.${name}`,
-                                            controlCode,
-                                        ),
+                                    __html: tHtml(
+                                        `control.validations.${name}`,
+                                        controlCode,
                                     ),
                                 }}
                             />
@@ -173,14 +169,11 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                             />
                             <span
                                 dangerouslySetInnerHTML={{
-                                    __html: sanitizeHtml(
-                                        I18n.t(
-                                            'control.validations.dayOfBirth',
-                                            !validDayOfBirth &&
-                                                birthDay !== null
-                                                ? formatDayOfBirth()
-                                                : controlCode,
-                                        ),
+                                    __html: tHtml(
+                                        'control.validations.dayOfBirth',
+                                        !validDayOfBirth && birthDay !== null
+                                            ? formatDayOfBirth()
+                                            : controlCode,
                                     ),
                                 }}
                             />
@@ -219,7 +212,7 @@ const Control = ({ proceed, rejected }: ControlProps) => {
                 <h2
                     className="control__document"
                     dangerouslySetInnerHTML={{
-                        __html: sanitizeHtml(I18n.t('control.idDocument')),
+                        __html: tHtml('control.idDocument'),
                     }}
                 />
                 <OtpInput

@@ -1,8 +1,10 @@
 import { I18n as I18nRemote } from 'i18n-js';
-import type { Dict } from 'i18n-js';
+import type { Dict, Scope, TranslateOptions } from 'i18n-js';
 import Cookies from 'js-cookie';
 
+import { escapeHtml, escapeHtmlValues } from './escapeHtml';
 import { getParameterByName, replaceQueryParameter } from './queryParameters';
+import { sanitizeHtml } from './sanitizeHtml';
 
 export type CreateI18nOptions = {
     // the available languages are the keys of the translations
@@ -50,8 +52,11 @@ export const createI18n = ({ translations, overrides }: CreateI18nOptions) => {
         ? preferredLanguage
         : 'en';
 
-    I18n.missingTranslation.register('report-error', (_, scope) => {
-        return `[missing "${scope}" translation]`;
+    // The scope can contain user input (e.g. a query parameter used in a key) and the
+    // result may be rendered as HTML, so it must never be returned unescaped.
+    I18n.missingTranslation.register('report-error', (_, scope: Scope) => {
+        const key = Array.isArray(scope) ? scope.join('.') : scope;
+        return `[missing "${escapeHtml(key)}" translation]`;
     });
     I18n.missingBehavior = 'report-error';
 
@@ -62,6 +67,11 @@ export const createI18n = ({ translations, overrides }: CreateI18nOptions) => {
             productName: _t('globalVariables.productName'),
             ...options,
         });
+
+    // For translations rendered with dangerouslySetInnerHTML: the interpolated values are
+    // escaped (they may be user or server data), the translation's own markup is kept.
+    const tHtml = (scope: Scope, options: TranslateOptions = {}) =>
+        sanitizeHtml(I18n.t(scope, escapeHtmlValues(options)));
 
     const switchLocale = async (
         updatedLocale: string,
@@ -86,5 +96,5 @@ export const createI18n = ({ translations, overrides }: CreateI18nOptions) => {
         );
     };
 
-    return { I18n, AVAILABLE_LANGUAGES, switchLocale };
+    return { I18n, AVAILABLE_LANGUAGES, switchLocale, tHtml };
 };

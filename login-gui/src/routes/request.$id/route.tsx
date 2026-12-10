@@ -8,7 +8,6 @@ import {
 } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { sanitizeHtml } from '@myconext/shared-gui';
 import { Checkbox, Field, FieldLabel, Input } from '@surfnet/curve-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
@@ -24,7 +23,7 @@ import {
     LoadingLoginContainer,
     LoginContainer,
 } from '../../components';
-import I18n from '../../locale/I18n.ts';
+import I18n, { tHtml } from '../../locale/I18n.ts';
 import styles from './route.module.scss';
 
 const Container: FC<{ children: ReactNode; id?: string }> = ({
@@ -191,7 +190,7 @@ export default function Request() {
                     />
                     <span
                         dangerouslySetInnerHTML={{
-                            __html: sanitizeHtml(I18n.t('request.agree')),
+                            __html: tHtml('request.agree'),
                         }}
                     />
                 </label>
