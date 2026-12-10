@@ -893,10 +893,10 @@ const nl = {
   },
   "StepUpExplanation": {
     "Info": " ",
-    "Linked_institution": "Je eduID moet gekoppeld zijn aan een officiële instelling waar je student bent.",
+    "Linked_institution": "Je moet aantonen dat je een releatie hebt met onderwijs of onderzoek. Dit doe je door je eduID te koppelen aan een officiële instelling.",
     "Validate_names": "Je voornaam en achternaam moeten worden bevestigd door een officiële instelling.",
     "Validate_names_external": "Je voornaam en achternaam moeten worden geverifieerd door een externe vertrouwde instelling.",
-    "Affiliation_student": "Je moet aantonen dat je student bent. Dit doe je door je eduID te koppelen aan een officiële instelling.",
+    "Affiliation_student": "Je eduID moet gekoppeld zijn aan een officiële instelling waar je student bent.",
     "Profile_mfa": "Je moet inloggen met de eduID app voor multi-factor authenticatie.",
     "Any_link": "Je eduID-account moet gekoppeld zijn aan een vertrouwde partij, zoals je instelling, bank of eHerkenning."
   },

@@ -893,10 +893,10 @@ const en = {
   },
   "StepUpExplanation": {
     "Info": " ",
-    "Linked_institution": "Your eduID must be connected to an official institution where you are a student.",
+    "Linked_institution": "You need to prove that you are affiliated with education or research. You can do this by connecting your eduID to an official institution.",
     "Validate_names": "Your first name and last name must be verified by an official party.",
     "Validate_names_external": "Your identity must be verified by a trusted party.",
-    "Affiliation_student": "You need to prove that you are enrolled in education. You can do this by connecting your eduID to an official institution.",
+    "Affiliation_student": "Your eduID must be connected to an official institution where you are a student.",
     "Profile_mfa": "You must log in using the eduID app for multi-factor authentication.",
     "Any_link": "Your eduID account must be linked to a trusted party, such as your institution, bank or eHerkenning."
   },
