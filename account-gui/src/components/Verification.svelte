@@ -3,13 +3,15 @@
     import oneMoreThingEmpty from "../icons/onemorething_empty.svg?raw";
     import oneMoreThingFilled from "../icons/onemorething_filled.svg?raw";
     import DOMPurify from "dompurify";
+    import {sanitizeExplanation} from "../utils/constants";
 
     export let explanation = "info";
     export let explanationText;
     export let verified = false;
 
     export function capitalizeForLocalizationsFile(str) {
-        return str ? str[0].toUpperCase() + str.slice(1) : '';
+        const safe = sanitizeExplanation(str);
+        return safe[0].toUpperCase() + safe.slice(1);
     }
 </script>
 <style>

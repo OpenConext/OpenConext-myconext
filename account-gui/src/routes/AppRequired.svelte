@@ -8,7 +8,7 @@
     import ButtonContainer from "../components/ButtonContainer.svelte";
     import {navigate} from "svelte-routing";
     import Modal from "../components/Modal.svelte";
-    import DOMPurify from "dompurify";
+    import {escapeHtml} from "../utils/utils";
     import Verification from "../components/Verification.svelte";
     import {proceed} from "../utils/sso";
 
@@ -67,8 +67,8 @@
 {/if}
 
 <h2>{I18n.t("Stepup.Header")}</h2>
-<p class="explanation">{@html I18n.t("stepup.info", {name: DOMPurify.sanitize(serviceName)})}</p>
-<Verification explanationText={I18n.t("AppRequired.Info", {service: DOMPurify.sanitize(serviceName)})} verified={false}/>
+<p class="explanation">{@html I18n.t("stepup.info", {name: escapeHtml(serviceName)})}</p>
+<Verification explanationText={I18n.t("AppRequired.Info", {service: escapeHtml(serviceName)})} verified={false}/>
 <p class="explanation last">{@html I18n.t("AppRequired.Info2")}</p>
 <ButtonContainer>
     <Button className="cancel"

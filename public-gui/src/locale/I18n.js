@@ -3,7 +3,7 @@ import nl from "./nl";
 
 import {I18n as I18nRemote} from "i18n-js";
 
-import {isEmpty} from "../utils/Utils";
+import {escapeHtml, isEmpty} from "../utils/Utils";
 import Cookies from "js-cookie";
 
 const I18n = new I18nRemote({
@@ -38,7 +38,8 @@ if (["nl", "en"].indexOf(parameterByName) === -1) {
 I18n.locale = parameterByName;
 
 I18n.missingTranslation.register("report-error", (i18n, scope) => {
-    return `[missing "${scope}" translation]`;
+    // The scope can contain user input (e.g. query parameters) and the result is often rendered with {@html}
+    return `[missing "${escapeHtml(scope)}" translation]`;
 });
 I18n.missingBehavior = "report-error";
 

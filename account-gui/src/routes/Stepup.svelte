@@ -6,8 +6,9 @@
     import {fetchServiceName, iDINIssuers} from "../api";
     import Spinner from "../components/Spinner.svelte";
     import {conf, links} from "../stores/conf";
-    import DOMPurify from "dompurify";
+    import {escapeHtml} from "../utils/utils";
     import VerifyChoice from "../verify/VerifyChoice.svelte";
+    import {sanitizeExplanation} from "../utils/constants";
 
     export let id;
 
@@ -22,7 +23,7 @@
     onMount(() => {
         $links.displayBackArrow = false;
         const urlSearchParams = new URLSearchParams(window.location.search);
-        explanation = decodeURIComponent(urlSearchParams.get("explanation"));
+        explanation = sanitizeExplanation(urlSearchParams.get("explanation"));
         isExternalNameValidation = explanation === "validate_names_external";
         isLinkedInstitutionRequired = explanation === "linked_institution";
 
@@ -101,7 +102,7 @@
             />
         {:else}
             <h2>{I18n.t("Stepup.Header")}</h2>
-            <p class="info">{@html I18n.t("stepup.info", {name: DOMPurify.sanitize(serviceName)})}</p>
+            <p class="info">{@html I18n.t("stepup.info", {name: escapeHtml(serviceName)})}</p>
             <Verification explanation={explanation} verified={false}/>
             <Button href="/proceed" onClick={() => proceed(false)}
                     className="full"

@@ -7,6 +7,7 @@
     import {fetchServiceNameByHash} from "../api";
     import Spinner from "../components/Spinner.svelte";
     import {proceed} from "../utils/sso";
+    import {sanitizeExplanation} from "../utils/constants";
 
     let serviceName = null;
     let explanation = "info";
@@ -16,7 +17,7 @@
         $links.displayBackArrow = false;
 
         const urlSearchParams = new URLSearchParams(window.location.search);
-        explanation = decodeURIComponent(urlSearchParams.get("explanation"));
+        explanation = sanitizeExplanation(urlSearchParams.get("explanation"));
         const hash = urlSearchParams.get('h')
         fetchServiceNameByHash(hash).then(res => {
             serviceName = res.name;

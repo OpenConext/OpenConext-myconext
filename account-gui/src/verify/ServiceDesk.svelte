@@ -4,6 +4,7 @@
     import arrowLeftIcon from "../icons/verify/arrow-left.svg?raw";
     import alertSvg from "../icons/alert-circle.svg?raw";
     import {conf} from "../stores/conf";
+    import {escapeHtml} from "../utils/utils";
 
     export let toggleView;
     export let serviceName;
@@ -102,7 +103,7 @@
     </ol>
     <div class="redirect">
         {@html alertSvg}
-        <span>{@html I18n.t("ServiceDesk.RedirectWarning", {service: serviceName})}</span>
+        <span>{@html I18n.t("ServiceDesk.RedirectWarning", {service: escapeHtml(serviceName)})}</span>
     </div>
     <Button label={I18n.t("ServiceDesk.Next")}
             large={true}
