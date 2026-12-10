@@ -1,0 +1,26 @@
+# Logs in to my-gui with the guest IdP of this application without SURFconext (test2): myconext.localidp plays
+# OIDC-NG and EngineBlock. Must be activated after dev, as both override the oidcng provider:
+# --spring.profiles.active=dev,local-idp
+# Only for the my_conext registration: the service desk needs claims (surf-crm-id, edumember_is_member_of) the guest
+# IdP does not release. The token API, introspection and account linking still use test2.
+
+local_idp:
+  base_url: http://localhost:8081/local-oidc
+  idp_sso_url: http://localhost:8081/saml/guest-idp/SSO
+  redirect_uri_prefix: http://localhost:8081/login/oauth2/code/
+
+# The local SP is added to the SP's of SURFconext, its metadata is served by myconext.localidp.LocalOidcProviderController.
+# Fetching it fails during startup, as the server is not yet listening, and is retried by the guest IdP on the first login.
+sp_entity_id: https://engine.test.surfconext.nl/authentication/sp/metadata, https://engine.test2.surfconext.nl/authentication/sp/metadata, ${local_idp.base_url}/metadata
+account_metadata_url: https://engine.test.surfconext.nl/authentication/sp/metadata, https://engine.test2.surfconext.nl/authentication/sp/metadata, ${local_idp.base_url}/metadata
+
+spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          oidcng:
+            authorization-uri: "${local_idp.base_url}/authorize"
+            token-uri: "${local_idp.base_url}/token"
+            user-info-uri: "${local_idp.base_url}/userinfo"
+            jwk-set-uri: "${local_idp.base_url}/certs"

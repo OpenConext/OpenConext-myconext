@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="[Stack] MyConext - Local IdP" type="CompoundRunConfigurationType">
+    <toRun name="FE - Login-gui" type="js.build_tools.npm" />
+    <toRun name="FE - My-gui" type="js.build_tools.npm" />
+    <toRun name="BE - MyConextServerApplication (MyConext) - Local IdP" type="SpringBootApplicationConfigurationType" />
+    <toRun name="BE - TiqrApplication" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>
