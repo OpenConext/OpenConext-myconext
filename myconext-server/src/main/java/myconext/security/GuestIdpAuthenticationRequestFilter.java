@@ -22,6 +22,8 @@ import myconext.model.StepUpStatus;
 import myconext.model.User;
 import myconext.model.UserLogin;
 import myconext.model.Verification;
+import myconext.notifications.ClientId;
+import myconext.notifications.NotificationsService;
 import myconext.repository.AuthenticationRequestRepository;
 import myconext.repository.UserLoginRepository;
 import myconext.repository.UserRepository;
@@ -130,6 +132,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
     private final String defaultAffiliateEmailDomain;
     private final DefaultSAMLService samlService;
     private final CookieValueEncoder cookieValueEncoder;
+    private final NotificationsService notificationsService;
     private AccountBlockGuard accountBlockGuard;
 
     public GuestIdpAuthenticationRequestFilter(String loginGuiRedirectUrl,
@@ -159,7 +162,9 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                                                IdentityProviderMetaData identityProviderMetaData,
                                                CookieValueEncoder cookieValueEncoder,
                                                SecurityContextRepository securityContextRepository,
-                                               AccountBlockGuard accountBlockGuard) {
+                                               AccountBlockGuard accountBlockGuard,
+                                               NotificationsService notificationsService) {
+        this.notificationsService = notificationsService;
         this.cookieValueEncoder = cookieValueEncoder;
         this.accountBlockGuard = accountBlockGuard;
         this.ssoSamlRequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/saml/guest-idp/SSO/**");
@@ -275,7 +280,8 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         samlAuthenticationRequest.setGuiRedirectUrl(loginGuiRedirectUrl);
         samlAuthenticationRequest = authenticationRequestRepository.save(samlAuthenticationRequest);
 
-        if (previousAuthenticatedUser != null && !authnRequest.isForceAuthn()) {
+        //The user must see - and dismiss - the outstanding notifications in the login GUI, so no SSO
+        if (previousAuthenticatedUser != null && !authnRequest.isForceAuthn() && !hasOutstandingNotifications(request)) {
             boolean applySsoMfa = isApplySsoMfa();
             if ((!applySsoMfa && mfaProfileRequired) || (accountLinkingRequired && !isUserVerifiedByInstitution(previousAuthenticatedUser,
                     authenticationContextClassReferenceValues))) {
@@ -325,6 +331,11 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
 
             response.sendRedirect(location);
         }
+    }
+
+    private boolean hasOutstandingNotifications(HttpServletRequest request) {
+        return !notificationsService.outstandingNotifications(ClientId.EDUID_LOGIN,
+                cookieByName(request, NotificationsService.DISMISSED_NOTIFICATIONS_COOKIE_NAME)).isEmpty();
     }
 
     private boolean isApplySsoMfa() {

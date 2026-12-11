@@ -9,6 +9,7 @@ import myconext.geo.GeoLocation;
 import myconext.mail.MailBox;
 import myconext.manage.Manage;
 import myconext.repository.AuthenticationRequestRepository;
+import myconext.notifications.NotificationsService;
 import myconext.repository.ExternalUserRepository;
 import myconext.repository.UserLoginRepository;
 import myconext.repository.UserRepository;
@@ -144,7 +145,8 @@ public class SecurityConfiguration {
                             IdentityProviderMetaData identityProviderMetaData,
                             CookieValueEncoder cookieValueEncoder,
                             SecurityContextRepository securityContextRepository,
-                            AccountBlockGuard accountBlockGuard) {
+                            AccountBlockGuard accountBlockGuard,
+                            NotificationsService notificationsService) {
             ACR.initialize(
                     linkedInstitution,
                     validateNames,
@@ -202,7 +204,8 @@ public class SecurityConfiguration {
                     identityProviderMetaData,
                     cookieValueEncoder,
                     securityContextRepository,
-                    accountBlockGuard
+                    accountBlockGuard,
+                    notificationsService
             );
         }
 

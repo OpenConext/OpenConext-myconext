@@ -2,6 +2,7 @@ export * from './code';
 export * from './config';
 export * from './enrollment';
 export * from './idin';
+export * from './notifications';
 export * from './password';
 export * from './request';
 export * from './service';

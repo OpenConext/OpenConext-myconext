@@ -15,6 +15,9 @@ const en: AppTranslation = {
         darkMode: 'Dark mode',
         lightMode: 'Light mode',
     },
+    notifications: {
+        gotIt: 'Got it',
+    },
     common: {
         loading: 'Loading...',
     },

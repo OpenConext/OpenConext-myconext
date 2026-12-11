@@ -15,6 +15,9 @@ const nl: AppTranslation = {
         darkMode: 'Donkere modus',
         lightMode: 'Lichte modus',
     },
+    notifications: {
+        gotIt: 'Begrepen',
+    },
     common: {
         loading: 'Laden...',
     },

@@ -15,6 +15,9 @@ const pt: AppTranslation = {
         darkMode: 'Dark mode',
         lightMode: 'Light mode',
     },
+    notifications: {
+        gotIt: 'Entendi',
+    },
     common: {
         loading: 'Loading...',
     },

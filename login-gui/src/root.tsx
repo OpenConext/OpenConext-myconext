@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import { appCustomization } from './appCustomizations';
-import { Footer, Header } from './components';
+import { Footer, Header, Notifications } from './components';
 import styles from './root.module.scss';
 import { useAppStore } from './store/store';
 
@@ -52,6 +52,7 @@ export default function Root() {
             <QueryClientProvider client={queryClient}>
                 <div className={styles.layout}>
                     <Header />
+                    <Notifications />
                     <main className={styles.content}>
                         <Outlet />
                     </main>
