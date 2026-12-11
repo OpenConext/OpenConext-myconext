@@ -7,7 +7,6 @@ import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.http.client.support.BasicAuthenticationInterceptor;
 import org.springframework.web.client.RestClient;
 
 public class RestClientFactory {
@@ -16,16 +15,20 @@ public class RestClientFactory {
     }
 
     public static RestClient buildRestClient() {
+        return RestClientFactory.buildRestClient(10_000, 15_000);
+    }
+
+    public static RestClient buildRestClient(int connectTimeOutMilliseconds, int responseTimeOutMilliseconds) {
         PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager();
         // Configure connection timeout on the connection manager
         ConnectionConfig connectionConfig = ConnectionConfig.custom()
-                .setConnectTimeout(Timeout.ofMilliseconds(10_000))
+                .setConnectTimeout(Timeout.ofMilliseconds(connectTimeOutMilliseconds))
                 .build();
         connectionManager.setDefaultConnectionConfig(connectionConfig);
 
         // Configure read timeout (socket timeout) on the request config
         RequestConfig requestConfig = RequestConfig.custom()
-                .setResponseTimeout(Timeout.ofMilliseconds(15_000))
+                .setResponseTimeout(Timeout.ofMilliseconds(responseTimeOutMilliseconds))
                 .build();
 
         HttpClientBuilder httpClientBuilder = HttpClientBuilder.create()
