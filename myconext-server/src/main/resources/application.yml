@@ -213,6 +213,16 @@ sms:
   bearer: "secret"
   route: "1984"
 
+notifications-configuration:
+  base_url: "http://localhost:8081"
+  users:
+    -
+      clientId: eduid-login
+      password: secret
+    -
+      clientId: eduid-mijn
+      password: secret
+
 tiqr_configuration: "classpath:/tiqr.configuration.yml"
 
 # We don't encode in-memory passwords, but we can't prefix them with {noop} as they are injected from Ansible for both sender and receiver
