@@ -12,6 +12,9 @@ import java.util.List;
 public class NotificationsApiConfiguration {
 
     private String baseUrl;
+
+    private boolean enabled;
+
     private List<NotificationUser> users;
 
 }

@@ -215,6 +215,7 @@ sms:
 
 notifications-configuration:
   base_url: "http://localhost:8081"
+  enabled: false
   users:
     -
       clientId: eduid-login

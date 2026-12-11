@@ -1,0 +1,11 @@
+[
+  {
+    "id": 24,
+    "startAt": "2026-12-10T23:00:00Z",
+    "endsAt": "2026-12-16T22:59:59Z",
+    "creator": "admin@example.com",
+    "text": "<blockquote>\n<p>Test: Test</p>\n</blockquote>\n",
+    "format": "html",
+    "notificationType": "INFO"
+  }
+]

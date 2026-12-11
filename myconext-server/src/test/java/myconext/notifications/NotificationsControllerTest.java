@@ -7,6 +7,7 @@ import myconext.AbstractIntegrationTest;
 import org.junit.Rule;
 import org.junit.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.context.TestPropertySource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,11 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 import static org.junit.Assert.assertEquals;
 
+/**
+ * The feature flag is enabled, so the notifications are fetched from the remote API (WireMock).
+ * See {@link NotificationsControllerDisabledTest} for the mock notifications.
+ */
+@TestPropertySource(properties = "notifications-configuration.enabled=true")
 public class NotificationsControllerTest extends AbstractIntegrationTest {
 
     // Must match notifications-configuration.base_url in application.yml
@@ -25,7 +31,7 @@ public class NotificationsControllerTest extends AbstractIntegrationTest {
 
     @Test
     public void notifications() throws IOException {
-        String json = new ClassPathResource("notifications/notification.json")
+        String json = new ClassPathResource("notifications/login.notification.json")
                 .getContentAsString(StandardCharsets.UTF_8);
         wireMockRule.stubFor(get(urlPathEqualTo("/api/external/notifications"))
                 .withBasicAuth("eduid-login", "secret")
