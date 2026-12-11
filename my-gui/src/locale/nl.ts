@@ -87,6 +87,9 @@ const nl: AppTranslation = {
             followUp: 'Vervolgvragen kunnen worden gestuurd naar {{email}}',
         },
     },
+    notifications: {
+        gotIt: 'Begrepen',
+    },
     home: {
         title: 'Welkom {{name}}',
         lead: 'Hier bekijk en wijzig je je gegevens, bepaal je hoe je inlogt en beheer je aan welke instellingen en diensten je account gekoppeld is.',

@@ -1,0 +1,48 @@
+.notifications {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    width: 100%;
+    max-width: 42rem;
+    margin: calc(var(--spacing) * 4) auto 0;
+    padding: 0 calc(var(--spacing) * 4);
+
+    &__alert {
+        column-gap: calc(var(--spacing) * 2);
+        font-size: var(--text-sm-font-size);
+        line-height: var(--text-sm-line-height);
+    }
+
+    &__alert [data-slot='alert-description'] > :first-child {
+        margin-top: 0;
+    }
+
+    &__alert [data-slot='alert-description'] > :last-child {
+        margin-bottom: 0;
+    }
+
+    // put the action in its own grid column, centered, instead of absolute top right
+    &__alert:has([data-slot='alert-action']) {
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        padding-inline-end: calc(var(--spacing) * 3);
+    }
+
+    &__alert [data-slot='alert-action'] {
+        position: static;
+        grid-column: 3;
+        grid-row: 1;
+        margin-inline-start: calc(var(--spacing) * 2);
+    }
+
+    // icon, text and button share one row, all vertically centered
+    &__alert:has([data-slot='alert-action']) > svg {
+        grid-row: 1;
+        transform: none;
+    }
+
+    &__alert [data-slot='alert-description'] {
+        grid-row: 1;
+        grid-column: 2;
+    }
+}

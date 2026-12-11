@@ -88,6 +88,9 @@ const pt: AppTranslation = {
                 'Perguntas de seguimento podem ser enviadas para {{email}}',
         },
     },
+    notifications: {
+        gotIt: 'Entendi',
+    },
     home: {
         title: 'Welcome {{name}}',
         lead: 'Here you can view and edit your details, decide how you log in and manage which institutions and services your account is linked to.',

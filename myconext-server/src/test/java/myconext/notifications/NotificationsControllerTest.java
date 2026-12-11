@@ -51,13 +51,13 @@ public class NotificationsControllerTest extends AbstractIntegrationTest {
                 .as(new TypeReference<List<Notification>>() {
                 }.getType());
 
-        assertEquals(1, notifications.size());
+        assertEquals(3, notifications.size());
         Notification notification = notifications.get(0);
         assertEquals(Long.valueOf(23L), notification.getId());
         assertEquals("admin@example.com", notification.getCreator());
         assertEquals(Instant.parse("2026-12-10T23:00:00Z"), notification.getStartAt());
         assertEquals(Instant.parse("2026-12-16T22:59:59Z"), notification.getEndsAt());
-        assertEquals("<blockquote>\n<p>Test: Test</p>\n</blockquote>\n", notification.getText());
+        assertEquals("<p><strong>Planned maintenance:</strong> eduID will be <em>unavailable</em> on Sunday between 02:00 and 04:00.</p>\n", notification.getText());
         assertEquals("html", notification.getFormat());
         assertEquals(NotificationType.INFO, notification.getNotificationType());
 

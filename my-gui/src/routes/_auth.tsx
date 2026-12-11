@@ -5,6 +5,7 @@ import { Button, Spinner } from '@surfnet/curve-react';
 
 import { redirectToLogin } from '../api';
 import '../components/AuthLayout.scss';
+import { Notifications } from '../components/Notifications';
 import { PageFooter } from '../components/PageFooter';
 import { TopNavigation } from '../components/TopNavigation';
 import { UserFeedbackWidget } from '../components/UserFeedbackWidget';
@@ -62,6 +63,7 @@ export default function ProtectedLayout() {
     return (
         <div className="auth-layout">
             <TopNavigation userName={me.chosenName} />
+            <Notifications />
             <main className="auth-layout__main">
                 <Outlet />
             </main>

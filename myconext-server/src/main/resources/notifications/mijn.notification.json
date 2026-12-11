@@ -4,8 +4,26 @@
     "startAt": "2026-12-10T23:00:00Z",
     "endsAt": "2026-12-16T22:59:59Z",
     "creator": "admin@example.com",
-    "text": "<blockquote>\n<p>Test: Test</p>\n</blockquote>\n",
+    "text": "<p><strong>Planned maintenance:</strong> eduID will be <em>unavailable</em> on Sunday between 02:00 and 04:00.</p>\n",
     "format": "html",
     "notificationType": "INFO"
+  },
+  {
+    "id": 27,
+    "startAt": "2026-12-10T23:00:00Z",
+    "endsAt": "2026-12-16T22:59:59Z",
+    "creator": "admin@example.com",
+    "text": "<p><strong>Heads up:</strong> review your <a href=\"https://eduid.nl\" target=\"_blank\" rel=\"noopener\">linked institutions</a>.</p>\n",
+    "format": "html",
+    "notificationType": "WARNING"
+  },
+  {
+    "id": 28,
+    "startAt": "2026-12-10T23:00:00Z",
+    "endsAt": "2026-12-16T22:59:59Z",
+    "creator": "admin@example.com",
+    "text": "<p><strong>Security alert:</strong> we noticed a login from a <em>new device</em>. Was this you?</p>\n<ol>\n<li>Check your recent activity</li>\n<li>Change your password if not</li>\n</ol>\n",
+    "format": "html",
+    "notificationType": "DANGER"
   }
 ]

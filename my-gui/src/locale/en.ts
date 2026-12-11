@@ -86,6 +86,9 @@ const en: AppTranslation = {
             followUp: 'Follow-up questions can be sent to {{email}}',
         },
     },
+    notifications: {
+        gotIt: 'Got it',
+    },
     home: {
         title: 'Welcome {{name}}',
         lead: 'Here you can view and edit your details, decide how you log in and manage which institutions and services your account is linked to.',

@@ -8,6 +8,7 @@ export * from './identity.ts';
 export * from './lang.ts';
 export * from './logout.ts';
 export * from './me.ts';
+export * from './notifications.ts';
 export * from './passkey.ts';
 export * from './password.ts';
 export * from './services.ts';
