@@ -51,6 +51,7 @@ export const Header = () => {
                     aria-label={I18n.t(
                         dark ? 'theme.lightMode' : 'theme.darkMode',
                     )}
+                    className={styles.button}
                     data-testid="dark-mode-toggle"
                     onClick={toggleDark}
                 >
@@ -61,6 +62,7 @@ export const Header = () => {
                         render={
                             <Button
                                 aria-label="Language"
+                                className={styles.button}
                                 data-testid="dropdown-trigger"
                             >
                                 <GlobeIcon

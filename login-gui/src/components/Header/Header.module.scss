@@ -18,3 +18,14 @@
     justify-content: center;
     margin: 0;
 }
+
+.button {
+    border: 1px solid var(--border);
+    background-color: var(--bg-raised);
+    color: var(--fg);
+
+    &:hover {
+        background-color: var(--bg-raised);
+        color: var(--fg);
+    }
+}
