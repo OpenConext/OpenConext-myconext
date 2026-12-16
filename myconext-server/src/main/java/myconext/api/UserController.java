@@ -1402,6 +1402,14 @@ public class UserController implements UserAuthentication {
             return ResponseEntity.status(201).body(Collections.singletonMap("url", url));
         }
 
+        if (samlAuthenticationRequest.isMfaProfileRequired()) {
+            String usedCredentialId = result.getCredential().getCredentialId().getBase64Url();
+            boolean mfaPasskey = user.getPublicKeyCredentials().stream()
+                    .anyMatch(c -> usedCredentialId.equals(c.getIdentifier())
+                            && c.getStatus() == PasskeyRegistrationStatus.FINALIZED);
+            samlAuthenticationRequest.setMfaFlow(mfaPasskey);
+        }
+
         return doInternalAuthentication(user, samlAuthenticationRequest, true);
     }
 

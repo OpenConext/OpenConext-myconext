@@ -67,6 +67,15 @@ public class SamlAuthenticationRequest implements Serializable {
     @Setter
     private boolean tiqrFlow;
 
+    // Set when a non-app login satisfied the MFA requirement (currently: a FINALIZED passkey).
+    // The eduID app keeps using tiqrFlow; use isMfaSatisfied() to cover both.
+    @Setter
+    private boolean mfaFlow;
+
+    public boolean isMfaSatisfied() {
+        return this.tiqrFlow || this.mfaFlow;
+    }
+
     @Setter
     private boolean rememberMe;
 

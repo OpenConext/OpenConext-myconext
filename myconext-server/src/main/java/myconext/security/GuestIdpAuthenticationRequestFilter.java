@@ -512,7 +512,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                     + "?explanation=" + explanation);
             return;
         }
-        if (samlAuthenticationRequest.isMfaProfileRequired() && !samlAuthenticationRequest.isTiqrFlow() && !StringUtils.hasText(force)) {
+        if (samlAuthenticationRequest.isMfaProfileRequired() && !samlAuthenticationRequest.isMfaSatisfied() && !StringUtils.hasText(force)) {
             response.sendRedirect(loginGuiRedirectUrl + "/app-required?h=" + hash +
                     "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
             return;
@@ -679,7 +679,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         //We support SSO for MFA, we must mark the authentication with a timestamp and an extra role
         boolean mfaProfileRequired = samlAuthenticationRequest.isMfaProfileRequired();
         Collection<? extends GrantedAuthority> authorities = user.getAuthorities();
-        if (mfaProfileRequired && samlAuthenticationRequest.isTiqrFlow()) {
+        if (mfaProfileRequired && samlAuthenticationRequest.isMfaSatisfied()) {
             authorities = List.of(new SimpleGrantedAuthority(ROLE_MFA), authorities.iterator().next());
         }
         UserAuthenticationToken authentication = new UserAuthenticationToken(user, null,
@@ -848,7 +848,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             samlStatus = SAMLStatus.NO_AUTHN_CONTEXT;
         }
         if (samlAuthenticationRequest.isMfaProfileRequired()) {
-            if (samlAuthenticationRequest.isTiqrFlow() || applySsoMfa) {
+            if (samlAuthenticationRequest.isMfaSatisfied() || applySsoMfa) {
                 authnContextClassRefValue = ACR.selectACR(authenticationContextClassReferences, false);
             } else {
                 optionalMessage = "The requesting service has indicated that a login with the eduID app is required to login.";

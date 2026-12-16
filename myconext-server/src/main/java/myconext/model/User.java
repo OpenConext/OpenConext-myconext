@@ -228,10 +228,12 @@ public class User implements Serializable, UserDetails {
     public void addPublicKeyCredential(PublicKeyCredentialDescriptor publicKeyCredentialDescriptor,
                                        ByteArray publicKeyCredential,
                                        String name) {
-        this.publicKeyCredentials.add(new PublicKeyCredentials(
+        PublicKeyCredentials credentials = new PublicKeyCredentials(
                 publicKeyCredentialDescriptor,
                 publicKeyCredential,
-                name));
+                name);
+        credentials.setStatus(PasskeyRegistrationStatus.INITIALIZED);
+        this.publicKeyCredentials.add(credentials);
     }
 
     /**
@@ -384,6 +386,7 @@ public class User implements Serializable, UserDetails {
         List<LoginOptions> result = new ArrayList<>();
         //Order by priority
         if (this.hasSecondFactor()) {
+            // Todo: hasSecondFactor is NOT the same as the APP being activated anymore!!!
             result.add(LoginOptions.APP);
         }
         if (!CollectionUtils.isEmpty(this.publicKeyCredentials)) {

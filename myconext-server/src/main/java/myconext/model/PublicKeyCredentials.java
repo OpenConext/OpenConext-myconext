@@ -18,6 +18,8 @@ public class PublicKeyCredentials implements Serializable {
     private String name;
     @Schema(type = "integer", format = "int64", example = "1634813554997")
     private Date createdAt;
+    // Null for registrations that existed before the status was introduced
+    private PasskeyRegistrationStatus status;
 
     public PublicKeyCredentials(PublicKeyCredentialDescriptor publicKeyCredentialDescriptor, ByteArray publicKeyCredential, String name) {
         this(publicKeyCredentialDescriptor.getId().getBase64Url(), publicKeyCredential.getBase64Url(), name);
@@ -32,5 +34,9 @@ public class PublicKeyCredentials implements Serializable {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public void setStatus(PasskeyRegistrationStatus status) {
+        this.status = status;
     }
 }
