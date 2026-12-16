@@ -45,9 +45,10 @@ jobs:
           now=$(date -u +%s)
           for pr in ${{ steps.prs.outputs.numbers }}; do
             title=$(gh pr view "$pr" --json title --jq '.title')
-            from=$(printf '%s' "$title" | sed -n 's/.*from[[:space:]]\([^[:space:]]*\) to .*/\1/p')
-            to=$(printf '%s' "$title" | sed -n 's/.*to[[:space:]]\([^[:space:]]*\)[[:space:]]*$/\1/p')
-            if [ -z "$from" ] || [ "$from" = "$to" ]; then
+            # Titles can have a suffix, e.g. "Bump x from 1.0.0 to 1.0.1 in /myconext-gui"
+            from=$(printf '%s' "$title" | sed -n 's/.* from \([^ ]*\) to [^ ].*/\1/p')
+            to=$(printf '%s' "$title" | sed -n 's/.* from [^ ]* to \([^ ]*\).*/\1/p')
+            if [ -z "$from" ] || [ -z "$to" ] || [ "$from" = "$to" ]; then
               echo "PR #$pr: not a version update, skipping"
               continue
             fi
