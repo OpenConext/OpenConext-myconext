@@ -13,6 +13,7 @@ export type ExternalLinkedAccount = {
 };
 
 export type UserInfo = {
+    email?: string;
     externalLinkedAccounts?: ExternalLinkedAccount[];
 };
 

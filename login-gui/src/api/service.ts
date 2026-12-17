@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../utils/apiFetch.ts';
+import { fetchUserInfoByHash } from './userInfo';
 
 const SERVICE_NAME_STALE_TIME_MS = 5 * 60 * 1000;
 
@@ -62,4 +63,30 @@ export const fetchLoginMethods = async (email: string): Promise<string[]> =>
     apiFetch<string[]>('/myconext/api/idp/service/email', {
         method: 'POST',
         body: { email },
+    });
+
+// Only the MFA-capable login methods
+export const fetchMfaMethods = async (email: string): Promise<string[]> =>
+    apiFetch<string[]>('/myconext/api/idp/service/email?filterMfa=true', {
+        method: 'POST',
+        body: { email },
+    });
+
+// The redirect from the server only carries the hash, so the email is resolved from it.
+export const fetchMfaMethodsByHash = async (
+    hash: string,
+): Promise<string[]> => {
+    const { email } = await fetchUserInfoByHash(hash);
+    if (!email) {
+        throw new Error('No email found for hash');
+    }
+    return fetchMfaMethods(email);
+};
+
+export const useMfaMethodsByHash = (hash: string) =>
+    useQuery({
+        queryKey: ['mfaMethodsByHash', hash],
+        queryFn: () => fetchMfaMethodsByHash(hash),
+        enabled: hash !== '',
+        retry: false,
     });
