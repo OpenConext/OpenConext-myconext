@@ -275,6 +275,14 @@ const en: AppTranslation = {
         useCode: 'Get a one-time code by email',
         usePassword: 'Use a password',
     },
+    useMfaMethod: {
+        title: 'Log in with {{productName}}',
+        description:
+            "The login method you used isn't secure enough for this service. Choose an extra secure method to continue.",
+        error: 'Failed to load login options. Please try again.',
+        useApp: 'Use the {{productName}} app',
+        useWebAuthn: 'Use your security key',
+    },
     stepup: {
         title: 'Almost there',
         submit: 'Continue',

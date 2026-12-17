@@ -91,7 +91,7 @@ public class UserResponse implements Serializable {
             eduIdPerServiceProvider.values().removeIf(Objects::isNull);
         }
         this.eduIdPerServiceProvider = eduIdPerServiceProvider;
-        this.loginOptions = user.loginOptions();
+        this.loginOptions = user.loginOptions(false);
         optionalRegistration.ifPresent(reg -> {
             if (!RegistrationStatus.FINALIZED.equals(reg.getStatus())) {
                 //Only finalized registrations are returned

@@ -257,7 +257,8 @@ public class UserController implements UserAuthentication {
 
     @Hidden
     @PostMapping("/idp/service/email")
-    public List<String> knownAccount(@RequestBody Map<String, String> emailMap) {
+    public List<String> knownAccount(@RequestBody Map<String, String> emailMap,
+                                     @RequestParam(value = "filterMfa", required = false, defaultValue = "false") boolean filterMfa) {
         this.emailGuessingPreventor.potentialUserEmailGuess();
         String email = emailMap.get("email");
         User user = userRepository.findUserByEmail(email)
@@ -272,7 +273,7 @@ public class UserController implements UserAuthentication {
                 throw new RateLimitedException(String.valueOf(createdAt));
             }
         }
-        return user.loginOptions();
+        return user.loginOptions(filterMfa);
     }
 
     @Hidden
@@ -1501,7 +1502,7 @@ public class UserController implements UserAuthentication {
         }
 
         User user = userFromAuthentication(authentication);
-        if (user.loginOptions().contains(LoginOptions.APP.getValue())) {
+        if (user.loginOptions(true).contains(LoginOptions.APP.getValue())) {
             if (!Boolean.TRUE.equals(request.getSession().getAttribute("hasConfirmedSecondFactor"))) {
                 throw new ForbiddenException("User has a 2nd factor enabled, confirmation of the 2nd factor is required for this destructive action");
             }

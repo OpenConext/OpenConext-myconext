@@ -290,7 +290,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
                 String redirect = "/stepup/";
                 String mfa = "";
                 if (mfaProfileRequired) {
-                    List<String> loginOptions = previousAuthenticatedUser.loginOptions();
+                    List<String> loginOptions = previousAuthenticatedUser.loginOptions(true);
                     if (loginOptions.contains(LoginOptions.APP.getValue())) {
                         redirect = "/" + LoginOptions.APP.getValue().toLowerCase() + "/";
                         mfa = "&mfa=true";
@@ -513,8 +513,13 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             return;
         }
         if (samlAuthenticationRequest.isMfaProfileRequired() && !samlAuthenticationRequest.isMfaSatisfied() && !StringUtils.hasText(force)) {
-            response.sendRedirect(loginGuiRedirectUrl + "/app-required?h=" + hash +
-                    "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
+            if (user.hasSecondFactor()) {
+                response.sendRedirect(loginGuiRedirectUrl + "/use-mfa-method?h=" + hash +
+                        "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
+            } else {
+                response.sendRedirect(loginGuiRedirectUrl + "/app-required?h=" + hash +
+                        "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
+            }
             return;
         }
 
@@ -603,7 +608,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             return false;
         } else if (this.featureUseApp &&
                 !samlAuthenticationRequest.isPasswordOrWebAuthnFlow() && !samlAuthenticationRequest.isTiqrFlow() &&
-                !user.loginOptions().contains(LoginOptions.APP.getValue()) &&
+                !user.loginOptions(true).contains(LoginOptions.APP.getValue()) &&
                 user.nudgeToApp(nudgeAppDays, nudgeAppDelayDays)) {
             userRepository.save(user);
 
@@ -851,7 +856,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
             if (samlAuthenticationRequest.isMfaSatisfied() || applySsoMfa) {
                 authnContextClassRefValue = ACR.selectACR(authenticationContextClassReferences, false);
             } else {
-                optionalMessage = "The requesting service has indicated that a login with the eduID app is required to login.";
+                optionalMessage = "The requesting service has indicated that a login with the eduID app or other MFA method is required to login.";
                 samlStatus = SAMLStatus.NO_AUTHN_CONTEXT;
             }
         }

@@ -275,6 +275,14 @@ const nl: AppTranslation = {
         useCode: 'Ontvang een eenmalige code per e-mail',
         usePassword: 'Gebruik een wachtwoord',
     },
+    useMfaMethod: {
+        title: 'Log in met {{productName}}',
+        description:
+            'De inlogmethode die je hebt gebruikt is niet veilig genoeg voor deze dienst. Kies een extra veilige methode om door te gaan.',
+        error: 'Inlogopties laden mislukt. Probeer het opnieuw.',
+        useApp: 'Gebruik de {{productName}} app',
+        useWebAuthn: 'Gebruik je beveiligingssleutel',
+    },
     stepup: {
         title: 'Je bent er bijna',
         submit: 'Ga door',

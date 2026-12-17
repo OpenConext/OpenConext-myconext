@@ -112,6 +112,9 @@ public class User implements Serializable, UserDetails {
     private boolean nudgeAppMailSend;
 
     @Setter
+    private boolean hasAppActivated;
+
+    @Setter
     private LocalDateTime institutionMailSendDate;
 
     @Setter
@@ -380,22 +383,29 @@ public class User implements Serializable, UserDetails {
                         this.surfSecureId.containsKey(SURFSecureID.RECOVERY_CODE));
     }
 
+    // Todo: verify all usages of this method, the filterMfa prop is applied everywhere
     @Transient
     @JsonIgnore
-    public List<String> loginOptions() {
+    public List<String> loginOptions(boolean filterMfa) {
         List<LoginOptions> result = new ArrayList<>();
         //Order by priority
-        if (this.hasSecondFactor()) {
-            // Todo: hasSecondFactor is NOT the same as the APP being activated anymore!!!
+        if (this.hasAppActivated) {
             result.add(LoginOptions.APP);
         }
         if (!CollectionUtils.isEmpty(this.publicKeyCredentials)) {
-            result.add(LoginOptions.FIDO);
+            boolean hasFinalizedPasskey = this.publicKeyCredentials.stream()
+                    .anyMatch(c -> c.getStatus() == PasskeyRegistrationStatus.FINALIZED);
+            if (!filterMfa || hasFinalizedPasskey) {
+                result.add(LoginOptions.FIDO);
+            }
         }
-        if (StringUtils.hasText(this.password)) {
-            result.add(LoginOptions.PASSWORD);
+
+        if (!filterMfa) {
+            if (StringUtils.hasText(this.password)) {
+                result.add(LoginOptions.PASSWORD);
+            }
+            result.add(LoginOptions.CODE);
         }
-        result.add(LoginOptions.CODE);
         return result.stream().map(LoginOptions::getValue).collect(Collectors.toList());
     }
 
