@@ -507,7 +507,7 @@ public class ServiceDeskUserRepository {
 
     private List<String> mfaMethods(User user) {
         List<String> mfaMethods = new ArrayList<>();
-        if (user.hasSecondFactor()) {
+        if (user.isAppActivated()) {
             mfaMethods.add(ServiceDeskUser.MFA_APP);
         }
         if (!CollectionUtils.isEmpty(user.getPublicKeyCredentials())) {

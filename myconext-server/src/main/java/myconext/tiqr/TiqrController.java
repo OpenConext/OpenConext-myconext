@@ -263,7 +263,7 @@ public class TiqrController implements UserAuthentication {
 
         if (!regenerateSpFlow) {
             tiqrService.finishRegistration(user.getId());
-            user.setHasAppActivated(true);
+            user.setAppActivated(true);
             userRepository.save(user);
         }
         return ResponseEntity.ok(new GeneratedBackupCode(this.magicLinkUrl, recoveryCode));
@@ -395,7 +395,7 @@ public class TiqrController implements UserAuthentication {
                 surfSecureId.remove(RECOVERY_CODE);
             } else {
                 tiqrService.finishRegistration(user.getId());
-                user.setHasAppActivated(true);
+                user.setAppActivated(true);
             }
             activityRecorder.record(user, regenerateSpFlow ? RECOVERY_METHOD_CHANGED : APP_ACTIVATED,
                     ActivityContext.of(ActivityContext.VARIANT, ActivityContext.VARIANT_PHONE));
@@ -659,7 +659,7 @@ public class TiqrController implements UserAuthentication {
 
         if (MessageDigest.isEqual(userVerificationCode, verificationCode)) {
             user.getSurfSecureId().clear();
-            user.setHasAppActivated(false);
+            user.setAppActivated(false);
             activityRecorder.record(user, APP_DEACTIVATED, ActivityContext.none());
             Registration registration = registrationRepository.findRegistrationByUserId(user.getId()).orElseThrow(IllegalArgumentException::new);
             registrationRepository.delete(registration);

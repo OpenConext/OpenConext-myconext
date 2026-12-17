@@ -11,7 +11,6 @@ import myconext.exceptions.PasswordTooLongException;
 import myconext.exceptions.WeakPasswordException;
 import myconext.manage.Manage;
 import myconext.security.ServicesConfiguration;
-import myconext.tiqr.SURFSecureID;
 import myconext.validation.PasswordStrength;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
@@ -112,7 +111,7 @@ public class User implements Serializable, UserDetails {
     private boolean nudgeAppMailSend;
 
     @Setter
-    private boolean hasAppActivated;
+    private boolean appActivated;
 
     @Setter
     private LocalDateTime institutionMailSendDate;
@@ -377,10 +376,15 @@ public class User implements Serializable, UserDetails {
 
     @Transient
     @JsonIgnore
+    public boolean hasAtLeastOneMfaPasskey() {
+        return this.publicKeyCredentials.stream()
+                .anyMatch(c -> c.getStatus() == PasskeyRegistrationStatus.FINALIZED);
+    }
+
+    @Transient
+    @JsonIgnore
     public boolean hasSecondFactor() {
-        return !CollectionUtils.isEmpty(this.surfSecureId) && (
-                this.surfSecureId.containsKey(SURFSecureID.PHONE_VERIFIED) ||
-                        this.surfSecureId.containsKey(SURFSecureID.RECOVERY_CODE));
+        return this.appActivated || hasAtLeastOneMfaPasskey();
     }
 
     // Todo: verify all usages of this method, the filterMfa prop is applied everywhere
@@ -389,13 +393,11 @@ public class User implements Serializable, UserDetails {
     public List<String> loginOptions(boolean filterMfa) {
         List<LoginOptions> result = new ArrayList<>();
         //Order by priority
-        if (this.hasAppActivated) {
+        if (this.appActivated) {
             result.add(LoginOptions.APP);
         }
         if (!CollectionUtils.isEmpty(this.publicKeyCredentials)) {
-            boolean hasFinalizedPasskey = this.publicKeyCredentials.stream()
-                    .anyMatch(c -> c.getStatus() == PasskeyRegistrationStatus.FINALIZED);
-            if (!filterMfa || hasFinalizedPasskey) {
+            if (!filterMfa || hasAtLeastOneMfaPasskey()) {
                 result.add(LoginOptions.FIDO);
             }
         }
