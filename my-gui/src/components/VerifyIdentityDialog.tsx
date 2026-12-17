@@ -27,6 +27,7 @@ import eidas from '../assets/identity/eidas.svg';
 import idin from '../assets/identity/idin.svg';
 import I18n from '../locale/I18n';
 import { useConfigStore } from '../store/config';
+import { refreshUser, useUserStore } from '../store/me';
 import { ServiceDeskSteps } from './ServiceDeskSteps';
 import './VerifyIdentityDialog.scss';
 
@@ -70,6 +71,11 @@ export const VerifyIdentityDialog = ({
     const handleOpenChange = (next: boolean) => {
         if (!next) {
             setView('methods');
+            // the service desk may have approved the control code in the meantime,
+            // read from the store as the code can be deleted just before closing
+            if (useUserStore.getState().user?.controlCode) {
+                void refreshUser();
+            }
         }
         onOpenChange(next);
     };
