@@ -13,13 +13,13 @@
         font-size: var(--text-3xl-font-size);
         font-weight: var(--font-weight-semibold);
         line-height: var(--text-3xl-line-height);
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__lead {
         font-size: var(--text-base-font-size);
         line-height: var(--text-base-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 
     &__alert {
@@ -66,6 +66,6 @@
         font-size: var(--text-lg-font-size);
         font-weight: var(--font-weight-semibold);
         line-height: 1.5;
-        color: var(--foreground);
+        color: var(--fg);
     }
 }

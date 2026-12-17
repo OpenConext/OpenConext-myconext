@@ -19,12 +19,12 @@
     &__search {
         width: 20rem;
         max-width: 100%;
-        background-color: var(--card);
+        background-color: var(--bg-raised);
     }
 
     &__filter {
-        background-color: var(--card);
-        color: var(--muted-foreground);
+        background-color: var(--bg-raised);
+        color: var(--fg-subtle);
         font-weight: var(--font-weight-normal);
     }
 
@@ -60,13 +60,13 @@
 
     &__clear-filters {
         padding: 0;
-        color: var(--foreground);
+        color: var(--fg);
         text-decoration: underline;
     }
 
     &__result-count {
         margin-left: auto;
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         font-size: var(--text-sm-font-size);
     }
 
@@ -76,7 +76,7 @@
         min-width: 75rem;
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        background-color: var(--card);
+        background-color: var(--bg-raised);
 
         th,
         td {
@@ -84,7 +84,7 @@
         }
 
         th {
-            background-color: var(--muted);
+            background-color: var(--bg-base);
             white-space: normal;
         }
 
@@ -146,7 +146,7 @@
 
     &__blocked {
         flex: none;
-        color: var(--destructive);
+        color: var(--fg-danger);
     }
 
     &__filter-options {
@@ -175,7 +175,7 @@
     }
 
     &__empty {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         text-align: center;
     }
 
@@ -218,7 +218,7 @@
     }
 
     &__summary {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         font-size: var(--text-sm-font-size);
     }
 
@@ -252,7 +252,7 @@
                 margin: 0;
                 border: 1px solid var(--border);
                 border-radius: var(--radius-lg);
-                background-color: var(--card);
+                background-color: var(--bg-raised);
             }
 
             td {
@@ -265,7 +265,7 @@
 
                 &:before {
                     flex: none;
-                    color: var(--muted-foreground);
+                    color: var(--fg-subtle);
                 }
             }
         }

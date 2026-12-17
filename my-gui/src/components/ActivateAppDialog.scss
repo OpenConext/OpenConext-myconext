@@ -45,9 +45,9 @@
 
 .activate-app__after {
     margin: 0 0 calc(var(--spacing) * 6);
-    color: var(--muted-foreground);
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
+    color: var(--fg-subtle);
+    font-size: var(--text-sm-font-size);
+    line-height: var(--text-sm-line-height);
 }
 
 .activate-app__enroll {

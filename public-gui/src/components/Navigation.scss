@@ -5,12 +5,12 @@
     gap: 25px;
     width: 100%;
 
-    .sds--language-switcher {
+    .language-switcher {
         margin-left: 44px;
     }
 
     &:not(.mobile) {
-        .sds--language-switcher, a.terms, a.privacy {
+        .language-switcher, a.terms, a.privacy {
             display: none;
         }
     }
@@ -26,7 +26,7 @@
     }
 
     a {
-        color: #5E6873;
+        color: var(--fg);
         text-decoration: none;
         font-weight: 400;
         font-size: 18px;
@@ -47,7 +47,7 @@
         &.active {
             font-weight: 600;
             color: black;
-            border-bottom: 2px solid var(--sds--color--blue--400);
+            border-bottom: 2px solid var(--theme-bg-primary);
 
             
             @media (max-width: index.$tablet-width) {
@@ -72,7 +72,7 @@
             max-height: initial;
         }
 
-        button.sds--btn {
+        [data-slot='button'] {
             min-width: 180px;
 
             @media (max-width: index.$tablet-width) {

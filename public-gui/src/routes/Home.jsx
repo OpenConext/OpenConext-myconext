@@ -7,7 +7,7 @@ import appStore from "../assets/app_store.svg";
 import googlePlay from "../assets/google_play.svg";
 import I18n from "../locale/I18n.js";
 import {useAppStore} from "../stores/AppStore.js";
-import {Button} from "@surfnet/sds";
+import {Button} from "@surfnet/curve-react";
 import {Link} from "react-router";
 import {Background} from "../components/Background.jsx";
 import {useEffect} from "react";
@@ -32,8 +32,9 @@ export const Home = () => {
                             {I18n.t("home.eduID")}
                         </h1>
                         <h2>{I18n.t("home.title")}</h2>
-                        <Button onClick={() => window.location.href = `${config.accountBaseUrl}/register`}
-                                txt={I18n.t("header.register")}/>
+                        <Button size="lg" onClick={() => window.location.href = `${config.accountBaseUrl}/register`}>
+                            {I18n.t("header.register")}
+                        </Button>
                     </div>
                 </div>
             </div>

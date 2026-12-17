@@ -6,7 +6,7 @@
     padding: calc(var(--spacing) * 6);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    background-color: var(--card);
+    background-color: var(--bg-raised);
     box-shadow:
         0 1px 3px 0 rgb(0 0 0 / 0.1),
         0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -25,7 +25,7 @@
         }
 
         p {
-            color: var(--muted-foreground);
+            color: var(--fg-subtle);
             font-size: var(--text-sm-font-size);
             line-height: var(--text-sm-line-height);
         }
@@ -35,7 +35,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        color: var(--destructive);
+        color: var(--fg-danger);
         font-weight: 600;
     }
 }

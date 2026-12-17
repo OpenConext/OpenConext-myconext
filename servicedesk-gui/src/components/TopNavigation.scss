@@ -1,7 +1,7 @@
 @use '../styles/vars' as *;
 
 .top-navigation {
-    background-color: var(--sidebar, var(--background));
+    background-color: var(--bg-panel);
     border-bottom: 1px solid var(--border);
 
     &__content {
@@ -58,7 +58,7 @@
                 bottom: 0;
                 left: 0;
                 height: 4px;
-                background-color: var(--primary);
+                background-color: var(--theme-bg-primary);
             }
         }
     }
@@ -84,7 +84,7 @@
     }
 
     &__user-organisation {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         font-size: var(--text-xs-font-size);
         line-height: var(--text-xs-line-height);
         font-weight: var(--font-weight-normal);

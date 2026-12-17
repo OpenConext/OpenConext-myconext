@@ -77,14 +77,14 @@
     gap: spacing(1);
     padding: spacing(5) spacing(6);
     border-top: $border-width-1 solid var(--border);
-    background-color: var(--muted);
-    color: var(--muted-foreground);
+    background-color: var(--bg-base);
+    color: var(--fg-subtle);
     font-size: var(--text-xs-font-size);
     line-height: var(--text-xs-line-height);
     text-align: center;
 
     a {
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
         font-weight: var(--font-weight-medium);
     }
 }

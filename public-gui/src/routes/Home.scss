@@ -62,7 +62,7 @@
 
     .top-right {
 
-        button.sds--btn {
+        [data-slot='button'] {
             margin-top: 20px;
             min-width: 180px;
             width: 180px;

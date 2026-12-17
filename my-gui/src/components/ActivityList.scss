@@ -23,11 +23,11 @@
         font-size: var(--text-sm-font-size);
         font-weight: var(--font-weight-normal);
         line-height: 1;
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__date {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         font-size: var(--text-sm-font-size);
         line-height: 1;
     }
@@ -37,7 +37,7 @@
     padding-block: calc(var(--spacing) * 1.5);
     // match the card's rounded bottom corners so the focus ring follows them
     border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
-    color: var(--primary-strong);
+    color: var(--theme-fg-primary);
     font-size: var(--text-sm-font-size);
 
     // the card clips overflow: a pressed shift or the border would be cut off
@@ -51,7 +51,7 @@
 
     // draw the ring inside the button
     &:focus-visible {
-        outline: 2px solid var(--ring);
+        outline: 2px solid var(--border-focus);
         outline-offset: -2px;
         box-shadow: none;
     }

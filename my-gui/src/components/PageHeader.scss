@@ -26,7 +26,7 @@
     &__icon {
         display: flex;
         padding: calc(var(--spacing) * 1.5);
-        border: 1px solid var(--border-subtle);
+        border: 1px solid var(--border);
         border-radius: var(--radius-lg);
         background-color: var(--page-header-icon-background);
         font-size: 24px;
@@ -36,12 +36,29 @@
         font-size: var(--text-3xl-font-size);
         font-weight: var(--font-weight-semibold);
         line-height: var(--text-3xl-line-height);
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__lead {
         font-size: var(--text-base-font-size);
         line-height: var(--text-base-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
+    }
+}
+
+// Curve's --surf-* palette is static across themes, so dark mode needs explicit darker steps.
+.dark .page-header {
+    --page-header-icon-background: var(--surf-green-900);
+
+    &--blue {
+        --page-header-icon-background: var(--surf-blue-900);
+    }
+
+    &--turquoise {
+        --page-header-icon-background: var(--surf-turquoise-900);
+    }
+
+    &--purple {
+        --page-header-icon-background: var(--surf-purple-900);
     }
 }

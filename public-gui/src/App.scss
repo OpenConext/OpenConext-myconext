@@ -1,5 +1,22 @@
 @use "./index";
 
+// curve-react resets headings and links to plain text
+h2 {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--text-2xl-font-size);
+    line-height: var(--text-2xl-line-height);
+}
+
+h3 {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--text-xl-font-size);
+    line-height: var(--text-xl-line-height);
+}
+
+a {
+    text-decoration: underline;
+}
+
 .container {
     display: flex;
     flex-direction: column;
@@ -16,10 +33,11 @@
 }
 
 .eduid .container h1 {
-    color: var(--sds--color--blue--400);
+    color: var(--theme-fg-primary);
     margin-bottom: 10px;
     font-weight: 600;
     font-size: 58px;
+    line-height: 1.17;
     @media (max-width: index.$tablet-width) {
         &.small {
             font-size: 38px;
@@ -136,8 +154,8 @@ p.separator {
 }
 
 p.quote {
-    color: var(--sds--color--gray--500);
+    color: var(--fg-subtle);
     margin: 10px 0 10px 18px;
     padding: 4px 0 4px 18px;
-    border-left: 2px solid var(--sds--color--gray--400);
+    border-left: 2px solid var(--border-strong);
 }

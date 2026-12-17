@@ -9,7 +9,7 @@
     &__text {
         font-size: var(--text-xs-font-size);
         line-height: var(--text-xs-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 
     &__list {
@@ -27,7 +27,7 @@
     }
 
     &__list > *:hover:not(:disabled) {
-        background-color: var(--muted);
+        background-color: var(--bg-base);
     }
 
     &__list > *:not(:last-child) {
@@ -37,7 +37,7 @@
     &__option {
         font-size: var(--text-sm-font-size);
         font-weight: var(--font-weight-medium);
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
     }
 
     &__title {
@@ -48,7 +48,7 @@
     &__description {
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
 
         a {
             text-decoration: underline;
@@ -59,7 +59,7 @@
         width: calc(var(--spacing) * 8);
         height: calc(var(--spacing) * 8);
         overflow: hidden;
-        border: 1px solid var(--border-subtle);
+        border: 1px solid var(--border);
         border-radius: 6px;
 
         img {
@@ -78,16 +78,16 @@
         margin: 0 calc(var(--spacing) * -6) calc(var(--spacing) * -6);
         padding: calc(var(--spacing) * 5) calc(var(--spacing) * 6);
         border-top: 1px solid var(--border);
-        background-color: var(--muted);
+        background-color: var(--bg-base);
         font-size: var(--text-xs-font-size);
         line-height: var(--text-xs-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         text-align: center;
     }
 
     &__footer-link {
         cursor: pointer;
         font-weight: var(--font-weight-medium);
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
     }
 }

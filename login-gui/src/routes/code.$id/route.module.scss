@@ -16,7 +16,7 @@
     align-items: center;
     justify-content: center;
     gap: spacing(1);
-    color: var(--muted-foreground);
+    color: var(--fg-subtle);
     font-size: var(--text-xs-font-size);
     line-height: var(--text-xs-line-height);
     text-align: center;
@@ -25,7 +25,7 @@
 .link {
     height: auto;
     padding: 0;
-    color: var(--primary-strong);
+    color: var(--theme-fg-primary);
     font-size: inherit;
     font-weight: var(--font-weight-medium);
     line-height: inherit;

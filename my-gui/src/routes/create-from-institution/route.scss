@@ -7,13 +7,13 @@
 
         a {
             text-decoration: underline;
-            color: var(--primary-strong);
+            color: var(--theme-fg-primary);
         }
     }
 
     p {
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 }

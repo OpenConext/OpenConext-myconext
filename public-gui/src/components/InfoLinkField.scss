@@ -19,7 +19,7 @@
             font-weight: 600;
 
             &.collapsed {
-                color: #0077C8;
+                color: var(--theme-fg-primary);
             }
 
         }
@@ -42,9 +42,10 @@
 
             svg {
                 width: 16px;
+                height: auto;
 
                 path {
-                    fill: #0077C8
+                    fill: var(--theme-fg-primary);
                 }
             }
         }

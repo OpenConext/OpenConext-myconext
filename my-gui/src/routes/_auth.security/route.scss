@@ -25,15 +25,17 @@
         font-size: var(--text-lg-font-size);
         font-weight: var(--font-weight-semibold);
         line-height: var(--text-xl-line-height, 1.5rem);
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__card {
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-xl);
-        background-color: var(--card);
-        box-shadow: var(--shadow-sm);
+        background-color: var(--bg-raised);
+        box-shadow:
+            0 1px 3px 0 rgb(0 0 0 / 0.1),
+            0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
 
     // the muted areas hold links to set up another method
@@ -43,7 +45,7 @@
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-xl);
-        background-color: var(--muted);
+        background-color: var(--bg-base);
     }
 
     &__action {
@@ -51,7 +53,7 @@
         height: auto;
         padding-block: calc(var(--spacing) * 5);
         border-radius: 0;
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
         font-size: var(--text-sm-font-size);
 
         &:not(:last-child) {
@@ -81,7 +83,7 @@
 
         // the container clips overflow, so draw the ring inside the button
         &:focus-visible {
-            outline: 2px solid var(--ring);
+            outline: 2px solid var(--border-focus);
             outline-offset: -2px;
             box-shadow: none;
         }

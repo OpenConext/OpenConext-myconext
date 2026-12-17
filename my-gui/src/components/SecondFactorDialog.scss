@@ -18,7 +18,7 @@
     gap: calc(var(--spacing) * 3);
     font-size: var(--text-sm-font-size);
     line-height: var(--text-sm-line-height);
-    color: var(--muted-foreground);
+    color: var(--fg-subtle);
 
     p {
         margin: 0;
@@ -26,14 +26,14 @@
 
     strong {
         font-weight: var(--font-weight-medium);
-        color: var(--foreground);
+        color: var(--fg);
     }
 }
 
 .second-factor__link {
     cursor: pointer;
     font-weight: var(--font-weight-medium);
-    color: var(--primary-strong);
+    color: var(--theme-fg-primary);
 }
 
 .second-factor__otp {
@@ -45,7 +45,7 @@
     gap: calc(var(--spacing) * 2);
 
     [data-slot='input-otp-slot'] {
-        border: 1px solid var(--input);
+        border: 1px solid var(--border-field);
         border-radius: var(--radius-md);
     }
 }

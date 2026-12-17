@@ -1,20 +1,20 @@
 import I18n from "../locale/I18n";
 import "./Footer.scss"
 import {LanguageSelector} from "./LanguageSelector";
-import {Logo, LogoType} from "@surfnet/sds";
 import {Link} from "react-router";
+import surfLogo from "../assets/surf_logo.svg";
 import eu_logo from "../assets/eu_logo.png";
 
 export const Footer = () => {
 
     return (
-        <footer className="sds--footer sds--footer--single-bar">
-            <div className="sds--page-container">
-                <div className="sds--footer--inner">
-                    <div className="sds--branding mobile">
+        <footer className="footer">
+            <div className="footer-page">
+                <div className="footer-inner">
+                    <div className="branding mobile">
                         <img src={eu_logo} className="eu-logo mobile" alt={I18n.t("footer.euLogoAlt")}/>
                     </div>
-                    <nav className="menu sds--text--body--small">
+                    <nav className="menu">
                         <ul>
                             <li>
                                 <Link to={"/terms"}>
@@ -29,10 +29,12 @@ export const Footer = () => {
                         </ul>
                     </nav>
                     <LanguageSelector/>
-                    <div className="sds--branding">
+                    <div className="branding">
                         <a href={I18n.t("footer.surfLink")} target="_blank"
                            rel="noopener noreferrer"
-                           aria-label={I18n.t("footer.surfLogoLabel")}>{<Logo label={""} position={LogoType.Bottom}/>}</a>
+                           aria-label={I18n.t("footer.surfLogoLabel")}>
+                            <img src={surfLogo} className="surf-logo" alt=""/>
+                        </a>
                         <img src={eu_logo} className="eu-logo" alt={I18n.t("footer.euLogoAlt")}/>
                     </div>
                 </div>

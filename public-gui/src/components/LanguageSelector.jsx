@@ -42,13 +42,13 @@ export const LanguageSelector = () => {
     const languages = AVAILABLE_LANGUAGES.filter(lang => (supportedLanguages ?? "").split(",").includes(lang));
 
     return (
-        <nav className="sds--language-switcher sds--text--body--small" aria-label="Language">
+        <nav className="language-switcher" aria-label="Language">
             <ul>
                 {languages.map((lang, index) =>
                     <li key={lang}>
                         {renderLocaleChooser(lang)}
                         {index < languages.length - 1 &&
-                            <span className="sds--language-sds--divider">|</span>}
+                            <span className="divider">|</span>}
                     </li>
                 )}
             </ul>

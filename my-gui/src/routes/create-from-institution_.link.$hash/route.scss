@@ -10,7 +10,7 @@
     }
 
     p {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
     }
@@ -18,7 +18,7 @@
     &__link {
         cursor: pointer;
         font-weight: var(--font-weight-medium);
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
     }
 
     &__terms {
@@ -29,7 +29,7 @@
         line-height: var(--text-sm-line-height);
 
         a {
-            color: var(--primary-strong);
+            color: var(--theme-fg-primary);
             text-decoration: underline;
         }
     }

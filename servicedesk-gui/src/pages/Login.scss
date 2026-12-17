@@ -100,9 +100,9 @@
                 width: 160px;
                 height: auto;
                 border-radius: $br;
-                color: var(--info);
+                color: var(--fg-info);
                 padding: 15px;
-                border: 1px solid var(--info);
+                border: 1px solid var(--fg-info);
 
                 @media (max-width: $medium) {
                     width: 180px;

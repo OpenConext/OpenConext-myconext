@@ -146,7 +146,10 @@ export const UserFeedbackWidget = ({
                         <span className="dot yellow" />
                         <span className="dot green" />
                     </div>
-                    <span className="mail-preview__toolbar-title">
+                    <span
+                        id="feedback-preview-title"
+                        className="mail-preview__toolbar-title"
+                    >
                         {t('feedback.preview.subjectLineInfo')}
                     </span>
                 </div>
@@ -180,7 +183,13 @@ export const UserFeedbackWidget = ({
                         <span className="value">{dateStr}</span>
                     </div>
                 </div>
-                <div className="mail-preview__body">
+                {/* focusable, so that the keyboard can scroll it */}
+                <div
+                    className="mail-preview__body"
+                    role="region"
+                    aria-labelledby="feedback-preview-title"
+                    tabIndex={0}
+                >
                     <p className="greeting">{t('feedback.preview.greeting')}</p>
                     <p className="intro">
                         {t('feedback.preview.providedFeedback', {
@@ -225,10 +234,13 @@ export const UserFeedbackWidget = ({
                         <div className="user-feedback-widget__layout">
                             <div className="user-feedback-widget__form">
                                 <div className="user-feedback-widget__modal">
-                                    <p>{t('feedback.info')}</p>
+                                    <p id="feedback-info">
+                                        {t('feedback.info')}
+                                    </p>
                                     <Textarea
                                         name="feedback"
                                         id="feedback"
+                                        aria-labelledby="feedback-info"
                                         value={message}
                                         rows={10}
                                         ref={inputRef}

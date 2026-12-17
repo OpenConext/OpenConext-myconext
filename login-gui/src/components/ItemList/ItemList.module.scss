@@ -1,12 +1,12 @@
 .item {
     background: transparent;
-    color: var(--primary-strong);
+    color: var(--theme-fg-primary);
     font-weight: var(--font-weight-medium);
     text-align: left;
     cursor: pointer;
 
     &:hover,
     &:focus {
-        background: var(--muted);
+        background: var(--bg-base);
     }
 }

@@ -15,15 +15,17 @@
         font-size: var(--text-lg-font-size);
         font-weight: var(--font-weight-semibold);
         line-height: var(--text-xl-line-height, 1.5rem);
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__card {
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-xl);
-        background-color: var(--card);
-        box-shadow: var(--shadow-sm);
+        background-color: var(--bg-raised);
+        box-shadow:
+            0 1px 3px 0 rgb(0 0 0 / 0.1),
+            0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
 
     &__card > :last-child {
@@ -33,6 +35,6 @@
     &__empty {
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 }

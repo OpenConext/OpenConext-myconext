@@ -11,7 +11,7 @@
     gap: calc(var(--spacing) * 2);
 
     [data-slot='input-otp-slot'] {
-        border: 1px solid var(--input);
+        border: 1px solid var(--border-field);
         border-radius: var(--radius-md);
     }
 }

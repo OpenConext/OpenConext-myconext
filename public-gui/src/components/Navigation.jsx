@@ -4,7 +4,7 @@ import "./Navigation.scss"
 import {stopEvent} from "../utils/Utils.js";
 import {Link, useNavigate} from "react-router";
 import {useAppStore} from "../stores/AppStore.js";
-import {Button, ButtonType} from "@surfnet/sds";
+import {Button} from "@surfnet/curve-react";
 import {LanguageSelector} from "./LanguageSelector.jsx";
 
 const tabNames = ["home", "about", "verify", "support"]
@@ -41,11 +41,13 @@ export const Navigation = ({mobile, path}) => {
                 <span>{I18n.t("footer.privacy")}</span>
             </Link>
             <div className="links">
-                <Button type={ButtonType.Secondary}
-                        onClick={() => window.location.href = `${config.myconextBaseUrl}`}
-                        txt={I18n.t("header.mineEduID")}/>
-                <Button onClick={() => window.location.href = `${config.accountBaseUrl}/register`}
-                        txt={I18n.t("header.register")}/>
+                <Button variant="outline" size="lg"
+                        onClick={() => window.location.href = `${config.myconextBaseUrl}`}>
+                    {I18n.t("header.mineEduID")}
+                </Button>
+                <Button size="lg" onClick={() => window.location.href = `${config.accountBaseUrl}/register`}>
+                    {I18n.t("header.register")}
+                </Button>
                 <LanguageSelector/>
 
             </div>

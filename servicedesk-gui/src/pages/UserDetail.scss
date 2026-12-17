@@ -17,7 +17,7 @@
         display: inline-flex;
         gap: calc(var(--spacing) * 2);
         align-items: center;
-        color: var(--primary-strong, var(--primary));
+        color: var(--theme-fg-primary);
     }
 
     &__badges {
@@ -33,7 +33,7 @@
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: var(--radius-xl);
-        background-color: var(--card);
+        background-color: var(--bg-raised);
         box-shadow: 0 1px 3px 0 rgb(0 0 0 / 10%);
     }
 
@@ -65,7 +65,7 @@
     }
 
     &__label {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 
     &__value {
@@ -78,7 +78,7 @@
 
     &__verified {
         flex-shrink: 0;
-        color: var(--success, #00a661);
+        color: var(--fg-success);
     }
 
     &__activity-header {
@@ -95,8 +95,8 @@
     }
 
     &__filter {
-        background-color: var(--card);
-        color: var(--muted-foreground);
+        background-color: var(--bg-raised);
+        color: var(--fg-subtle);
         font-weight: var(--font-weight-normal);
     }
 
@@ -129,7 +129,7 @@
         padding-left: calc(var(--spacing) * 6);
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         overflow-wrap: anywhere;
         white-space: pre-line;
     }
@@ -148,7 +148,7 @@
 
     &__activity-time {
         flex-shrink: 0;
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         text-align: right;
     }
 
@@ -160,7 +160,7 @@
 
     &__empty {
         padding: calc(var(--spacing) * 4);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
         text-align: center;
     }
 

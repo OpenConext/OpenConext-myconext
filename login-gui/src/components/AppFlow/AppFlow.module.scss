@@ -43,13 +43,13 @@
 }
 
 .help {
-    color: var(--muted-foreground);
+    color: var(--fg-subtle);
 }
 
 .link {
     height: auto;
     padding: 0;
-    color: var(--primary-strong);
+    color: var(--theme-fg-primary);
     font-size: inherit;
     font-weight: var(--font-weight-medium);
     line-height: inherit;

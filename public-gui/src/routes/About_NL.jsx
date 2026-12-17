@@ -3,7 +3,7 @@ import {Background} from "../components/Background.jsx";
 import {InfoLinkField} from "../components/InfoLinkField.jsx";
 import {Link, useNavigate} from "react-router";
 import {useFragmentOpen} from "../hooks/useFragmentOpen.js";
-import {Button} from "@surfnet/sds";
+import {Button} from "@surfnet/curve-react";
 import {useAppStore} from "../stores/AppStore.js";
 import I18n from "../locale/I18n.js";
 import {QRCode} from "react-qr-code";
@@ -44,8 +44,9 @@ export const About_NL = () => {
                         <p>Gebruik een <strong>persoonlijk e-mailadres</strong> dat je blijft gebruiken, ook als je van
                             school of baan
                             verandert.</p>
-                        <Button onClick={() => window.location.href = `${config.accountBaseUrl}/register`}
-                                txt={I18n.t("header.register")}/>
+                        <Button size="lg" onClick={() => window.location.href = `${config.accountBaseUrl}/register`}>
+                            {I18n.t("header.register")}
+                        </Button>
                     </InfoLinkField>
                     <InfoLinkField id="2-verify-your-identity-with-an-official-party"
                                    title="2. Verifieer je identiteit bij een officiele partij"
@@ -81,7 +82,9 @@ export const About_NL = () => {
                                 aan pilots met eduBadges
                             </li>
                         </ul>
-                        <Button onClick={() => navigate("/verify")} txt={"Bekijk hoe je je eduID verifieert"}/>
+                        <Button size="lg" onClick={() => navigate("/verify")}>
+                            Bekijk hoe je je eduID verifieert
+                        </Button>
                     </InfoLinkField>
                     <InfoLinkField id="3-log-in-to-websites-and-other-online-services"
                                    title="3. Log in bij websites en andere online diensten"

@@ -1,7 +1,7 @@
 @use '../styles/breakpoints' as *;
 
 .top-navigation {
-    background-color: var(--sidebar, var(--background));
+    background-color: var(--bg-panel);
     border-bottom: 1px solid var(--border);
 
     &__content {
@@ -43,7 +43,7 @@
                 bottom: 0;
                 left: 0;
                 height: 4px;
-                background-color: var(--primary);
+                background-color: var(--theme-bg-primary);
             }
         }
     }
@@ -97,8 +97,8 @@
         font-weight: var(--font-weight-medium);
 
         &[data-active] {
-            background-color: var(--muted);
-            color: var(--primary);
+            background-color: var(--bg-base);
+            color: var(--theme-fg-primary);
         }
     }
 

@@ -11,20 +11,20 @@
         width: calc(var(--spacing) * 16);
         height: calc(var(--spacing) * 16);
         font-size: 32px;
-        color: var(--destructive);
+        color: var(--fg-danger);
         background-color: color-mix(
             in srgb,
-            var(--destructive) 10%,
-            var(--background)
+            var(--fg-danger) 10%,
+            var(--bg-panel)
         );
     }
 
     &__media--positive {
-        color: var(--success);
+        color: var(--fg-success);
         background-color: color-mix(
             in srgb,
-            var(--success) 10%,
-            var(--background)
+            var(--fg-success) 10%,
+            var(--bg-panel)
         );
     }
 
@@ -64,7 +64,7 @@
         ul {
             font-size: var(--text-sm-font-size);
             line-height: var(--text-sm-line-height);
-            color: var(--muted-foreground);
+            color: var(--fg-subtle);
         }
 
         ul {

@@ -12,16 +12,16 @@
         padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4);
         border-color: var(--border);
         border-radius: 8px;
-        background-color: var(--card);
+        background-color: var(--bg-raised);
         box-shadow:
             0 1px 3px rgb(0 0 0 / 10%),
             0 1px 2px -1px rgb(0 0 0 / 10%);
-        color: var(--foreground);
+        color: var(--fg);
         text-decoration: none;
     }
 
     &__icon {
-        color: var(--primary);
+        color: var(--theme-fg-primary);
     }
 
     &__title {
@@ -34,14 +34,6 @@
         justify-content: center;
         width: 2.25rem;
         height: 2.25rem;
-        color: var(--primary);
-    }
-}
-
-// --primary is too faint on dark backgrounds
-.dark .overview {
-    .overview__icon,
-    .overview__caret {
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
     }
 }

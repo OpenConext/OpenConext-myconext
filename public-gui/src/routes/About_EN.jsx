@@ -5,7 +5,7 @@ import {Link, useNavigate} from "react-router";
 import {useFragmentOpen} from "../hooks/useFragmentOpen.js";
 import I18n from "../locale/I18n.js";
 import {useAppStore} from "../stores/AppStore.js";
-import {Button} from "@surfnet/sds";
+import {Button} from "@surfnet/curve-react";
 import {QRCode} from "react-qr-code";
 import appStore from "../assets/app_store.svg";
 import googlePlay from "../assets/google_play.svg";
@@ -44,8 +44,9 @@ export const About_EN = () => {
                         <p>Click 'Create eduID' and follow the steps.</p>
                         <p>Use a <strong>personal email address</strong> that you will continue to use, even if
                             you change schools or jobs.</p>
-                        <Button onClick={() => window.location.href = `${config.accountBaseUrl}/register`}
-                                txt={I18n.t("header.register")}/>
+                        <Button size="lg" onClick={() => window.location.href = `${config.accountBaseUrl}/register`}>
+                            {I18n.t("header.register")}
+                        </Button>
 
                     </InfoLinkField>
                     <InfoLinkField id="2-verify-your-identity-with-an-official-party"
@@ -83,7 +84,9 @@ export const About_EN = () => {
                                 in eduBadges pilots
                             </li>
                         </ul>
-                        <Button onClick={() => navigate("/verify")} txt={"Learn more about verifying your eduID"}/>
+                        <Button size="lg" onClick={() => navigate("/verify")}>
+                            Learn more about verifying your eduID
+                        </Button>
                     </InfoLinkField>
                     <InfoLinkField id="3-log-in-to-websites-and-other-online-services"
                                    title="3. Log in to websites and other online services"

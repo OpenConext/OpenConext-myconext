@@ -17,6 +17,7 @@
         "e2e:ui": "playwright test --ui"
     },
     "dependencies": {
+        "@base-ui/react": "^1.9.0",
         "@myconext/shared-gui": "*",
         "@phosphor-icons/react": "^2.1.10",
         "@surfnet/curve-react": "^6.0.0",

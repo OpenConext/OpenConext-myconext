@@ -1,5 +1,5 @@
 body {
-    background-color: var(--muted);
+    background-color: var(--bg-base);
 }
 
 .error-boundary {
@@ -17,6 +17,6 @@ body {
     }
 
     p {
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 }

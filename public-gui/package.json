@@ -11,7 +11,9 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@surfnet/sds": "^0.0.144",
+    "@base-ui/react": "^1.9.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@surfnet/curve-react": "^6.0.0",
     "i18n-js": "^4.5.1",
     "isomorphic-dompurify": "^3.10.0",
     "js-cookie": "^3.0.7",

@@ -1,0 +1,25 @@
+.language-switcher {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 18px;
+
+    ul, li {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    ul a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        &:not(.is-active) {
+            font-weight: 600;
+            color: var(--theme-fg-primary);
+        }
+    }
+}

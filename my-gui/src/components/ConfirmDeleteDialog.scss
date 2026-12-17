@@ -11,8 +11,12 @@
         width: calc(var(--spacing) * 16);
         height: calc(var(--spacing) * 16);
         font-size: 32px;
-        color: var(--destructive);
-        background-color: color-mix(in srgb, var(--destructive) 10%, white);
+        color: var(--fg-danger);
+        background-color: color-mix(
+            in srgb,
+            var(--fg-danger) 10%,
+            var(--bg-panel)
+        );
     }
 
     &__text {
@@ -25,7 +29,7 @@
         p {
             font-size: var(--text-sm-font-size);
             line-height: var(--text-sm-line-height);
-            color: var(--muted-foreground);
+            color: var(--fg-subtle);
         }
     }
 }

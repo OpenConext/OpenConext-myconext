@@ -26,18 +26,18 @@
     &__label {
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--muted-foreground);
+        color: var(--fg-subtle);
     }
 
     &__value {
         font-size: var(--text-sm-font-size);
         font-weight: var(--font-weight-medium);
         line-height: 1;
-        color: var(--foreground);
+        color: var(--fg);
     }
 
     &__action {
-        color: var(--primary-strong);
+        color: var(--theme-fg-primary);
         font-size: var(--text-sm-font-size);
     }
 
@@ -48,7 +48,7 @@
         padding-top: calc(var(--spacing) * 1);
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
-        color: var(--surf-green-800);
+        color: var(--fg-success);
     }
 
     &__details {
@@ -58,12 +58,12 @@
         margin-top: calc(var(--spacing) * 2);
         padding: calc(var(--spacing) * 3);
         border-radius: var(--radius-md);
-        background-color: var(--muted);
+        background-color: var(--bg-base);
         font-size: var(--text-sm-font-size);
         line-height: var(--text-sm-line-height);
 
         dt {
-            color: var(--muted-foreground);
+            color: var(--fg-subtle);
         }
 
         dd {

@@ -29,7 +29,7 @@ div.forbidden-container {
         margin-bottom: 10px;
 
         a {
-            color: var(--primary);
+            color: var(--theme-fg-primary);
             text-decoration: underline;
         }
     }
@@ -38,6 +38,6 @@ div.forbidden-container {
         margin: 25px auto 25px auto;
         width: 220px;
         height: auto;
-        fill: var(--destructive);
+        fill: var(--fg-danger);
     }
 }
