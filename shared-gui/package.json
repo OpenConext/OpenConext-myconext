@@ -16,7 +16,7 @@
         "check": "yarn tsc && yarn lint && yarn prettier"
     },
     "dependencies": {
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "html2canvas-pro": "^2.5.2",
         "qrcode.react": "^4.2.0",
         "sonner": "^2.0.8"
