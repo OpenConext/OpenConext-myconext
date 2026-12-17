@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { handleArrowKeyNavigation } from '@myconext/shared-gui';
+import { handleArrowKeyNavigation, sanitizeHtml } from '@myconext/shared-gui';
 import { ShieldIcon } from '@phosphor-icons/react';
 import {
     Alert,
@@ -23,12 +23,14 @@ import styles from './AppRequiredView.module.scss';
 
 interface AppRequiredViewProps {
     serviceName: string;
+    passkeyUrl: string;
     onDownload: () => void;
     onRefuse: () => void;
 }
 
 export const AppRequiredView = ({
     serviceName,
+    passkeyUrl,
     onDownload,
     onRefuse,
 }: AppRequiredViewProps) => {
@@ -39,6 +41,16 @@ export const AppRequiredView = ({
             title={I18n.t('appRequired.title')}
             description={I18n.t('appRequired.description', { serviceName })}
             headerAlign="start"
+            footer={
+                <p
+                    data-testid="app-required-passkey"
+                    dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(
+                            I18n.t('appRequired.passkeyFooter', { passkeyUrl }),
+                        ),
+                    }}
+                />
+            }
         >
             <Alert>
                 <ShieldIcon aria-hidden />

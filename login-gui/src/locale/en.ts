@@ -275,6 +275,10 @@ const en: AppTranslation = {
         useCode: 'Get a one-time code by email',
         usePassword: 'Use a password',
     },
+    setupWebAuthn: {
+        title: 'Set up a passkey',
+        description: 'Placeholder: passkey setup is coming soon.',
+    },
     useMfaMethod: {
         title: 'Log in with {{productName}}',
         description:
@@ -453,6 +457,8 @@ const en: AppTranslation = {
         warning:
             'Login without the eduID app is not allowed. You will not be able to log in to {{serviceName}}.',
         confirmRefuse: 'I still refuse',
+        passkeyFooter:
+            'Can\'t use the eduID app? <a href="{{passkeyUrl}}">Use a passkey instead</a>',
     },
     getApp: {
         title: 'Activate your eduID app',

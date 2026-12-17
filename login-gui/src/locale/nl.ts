@@ -275,6 +275,10 @@ const nl: AppTranslation = {
         useCode: 'Ontvang een eenmalige code per e-mail',
         usePassword: 'Gebruik een wachtwoord',
     },
+    setupWebAuthn: {
+        title: 'Passkey instellen',
+        description: 'Placeholder: het instellen van een passkey komt binnenkort.',
+    },
     useMfaMethod: {
         title: 'Log in met {{productName}}',
         description:
@@ -455,6 +459,8 @@ const nl: AppTranslation = {
         warning:
             'Doorgaan zonder de eduID-app is niet toegestaan. Je kunt dan niet inloggen op {{serviceName}}.',
         confirmRefuse: 'Ik weiger echt',
+        passkeyFooter:
+            'Kun je de eduID-app niet gebruiken? <a href="{{passkeyUrl}}">Gebruik een passkey</a>',
     },
     getApp: {
         title: 'Activeer je eduID-app',
