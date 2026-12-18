@@ -113,6 +113,27 @@ jobs:
         prerelease: true
       if: ${{!( endsWith(steps.versioncheck.outputs.version, '-SNAPSHOT')) }}
 
+    - name: Determine snapshot release tag
+      id: snapshot-tag
+      run: echo "tag=${{ steps.versioncheck.outputs.version }}-$(date -u +%Y%m%d-%H%M%S)" >> $GITHUB_OUTPUT
+      if: github.event_name == 'workflow_dispatch' && endsWith(steps.versioncheck.outputs.version, '-SNAPSHOT')
+
+    - name: Snapshot Release
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: ${{ steps.snapshot-tag.outputs.tag }}
+        files: |
+          /home/runner/work/OpenConext-myconext/OpenConext-myconext/myconext-server/target/myconext-server-${{ steps.versioncheck.outputs.version }}.jar
+          /home/runner/work/OpenConext-myconext/OpenConext-myconext/servicedesk-gui/target/servicedesk-gui-${{ steps.versioncheck.outputs.version }}.zip
+          /home/runner/work/OpenConext-myconext/OpenConext-myconext/public-gui/target/public-gui-${{ steps.versioncheck.outputs.version }}.zip
+          /home/runner/work/OpenConext-myconext/OpenConext-myconext/login-gui/target/login-gui-${{ steps.versioncheck.outputs.version }}.zip
+          /home/runner/work/OpenConext-myconext/OpenConext-myconext/my-gui/target/my-gui-${{ steps.versioncheck.outputs.version }}.zip
+        token: ${{ secrets.GITHUB_TOKEN }}
+        fail_on_unmatched_files: true
+        generate_release_notes: true
+        prerelease: true
+      if: github.event_name == 'workflow_dispatch' && endsWith(steps.versioncheck.outputs.version, '-SNAPSHOT')
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
 
