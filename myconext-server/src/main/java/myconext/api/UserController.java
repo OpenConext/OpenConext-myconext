@@ -1276,8 +1276,8 @@ public class UserController implements UserAuthentication {
         // 2) use someting else (hash?)
         // IF 1b is not working: Generate a new Token pass it down to new Challenge() and return it as payload
 
-        // Todo: create token, it seems to be used to fetch the challenge in the next step
-        //        challengeRepository.save(new Challenge(token, challenge));
+        // Todo: VERIFY -- is it secure to use the hash to fetch the challenge? (should be ok)
+        challengeRepository.save(new Challenge(hash, challenge));
         return ResponseEntity.status(200).body(request);
     }
 
