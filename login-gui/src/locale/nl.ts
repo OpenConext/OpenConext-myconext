@@ -277,7 +277,10 @@ const nl: AppTranslation = {
     },
     setupWebAuthn: {
         title: 'Passkey instellen',
-        description: 'Placeholder: het instellen van een passkey komt binnenkort.',
+        description:
+            'Placeholder: het instellen van een passkey komt binnenkort.',
+        name: 'Naam van passkey',
+        namePlaceholder: 'bijv. mijn rode Yubikey',
     },
     useMfaMethod: {
         title: 'Log in met {{productName}}',

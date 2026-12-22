@@ -37,12 +37,13 @@ export const webAuthnStartStepupRegistration = (hash: string) =>
 // The server expects the hash as `token` to stay compatible with the SP flow.
 export const webAuthnFinishStepupRegistration = (
     hash: string,
+    name: string,
     credentials: string,
     request: WebAuthnRegistrationOptions,
 ) =>
     apiFetch<WebAuthnRegistrationFinishResponse>(
         '/myconext/api/idp/security/webauthn/stepup-registration',
-        { method: 'PUT', body: { token: hash, credentials, request } },
+        { method: 'PUT', body: { token: hash, name, credentials, request } },
     );
 
 // `credentials` is a JSON *string*: the server parses it itself.
@@ -98,6 +99,7 @@ export const registerSecurityKey = async (
 
 export const registerStepupSecurityKey = async (
     hash: string,
+    name: string,
 ): Promise<string> => {
     let request: WebAuthnRegistrationOptions;
     try {
@@ -119,6 +121,7 @@ export const registerStepupSecurityKey = async (
 
     const { location } = await webAuthnFinishStepupRegistration(
         hash,
+        name,
         // rawId is not supported server-side
         JSON.stringify({ ...credentials, rawId: undefined }),
         request,

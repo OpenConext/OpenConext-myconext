@@ -278,6 +278,8 @@ const pt: AppTranslation = {
     setupWebAuthn: {
         title: 'Set up a passkey',
         description: 'Placeholder: passkey setup is coming soon.',
+        name: 'Passkey name',
+        namePlaceholder: 'e.g. my red Yubikey',
     },
     useMfaMethod: {
         title: 'Log in with {{productName}}',
