@@ -40,4 +40,10 @@ public interface AuthenticationRequestRepository extends MongoRepository<SamlAut
     default Optional<SamlAuthenticationRequest> findByIdAndNotExpiredAndUserAuthenticated(String id) {
         return findByIdAndNotExpired(id).filter(SamlAuthenticationRequest::isUserAuthenticated);
     }
+
+    default Optional<SamlAuthenticationRequest> findByHashAndNotExpiredAndUserAuthenticated(String hash) {
+        return findByHash(hash)
+                .filter(req -> req.isRememberMe() || req.getExpiresIn() == null || !new Date().after(req.getExpiresIn()))
+                .filter(SamlAuthenticationRequest::isUserAuthenticated);
+    }
 }

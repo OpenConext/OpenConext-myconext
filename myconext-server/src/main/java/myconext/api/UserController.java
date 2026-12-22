@@ -1213,6 +1213,7 @@ public class UserController implements UserAuthentication {
         return ResponseEntity.ok(userResponse);
     }
 
+    // SP-Flow (step 1) - Start WebAuthn flow for a user via SP
     @GetMapping("sp/security/webauthn")
     @Hidden
     public ResponseEntity spStartWebAuthFlow(Authentication authentication) {
@@ -1241,6 +1242,46 @@ public class UserController implements UserAuthentication {
         return ResponseEntity.ok(Collections.singletonMap("token", token));
     }
 
+    // IDP-Flow (step 1) - IDP frontend calls this endpoint to get started. The user is already authenticated in the IDP login flow.
+    @PostMapping("idp/security/webauthn/stepup-registration")
+    @Hidden
+    public ResponseEntity idpWebAuthnStepupRegistration(@RequestBody Map<String, String> body) throws Base64UrlException {
+        String hash = body.get("hash");
+        if (!StringUtils.hasText(hash)) {
+            throw new ExpiredAuthenticationException("Expired authentication request");
+        }
+        SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository
+                .findByHashAndNotExpiredAndUserAuthenticated(hash)
+                .orElseThrow(() -> new ExpiredAuthenticationException("Expired authentication request"));
+
+        String userId = samlAuthenticationRequest.getUserId();
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+
+        // Todo: we can only be able to proceed when the user has not set any MFA yet -- SKIP for now, happy flow first
+        // 1) User performs a MFA challenge with the other MFA method (if none possible: recovery method)
+        // 2) Before actually committing this MFA method we need to setup recovery (can add a passkey but in non-FINALIZED state)
+
+        if (!StringUtils.hasText(user.getUserHandle())) {
+            user.setUserHandle(hash());
+            userRepository.save(user);
+        }
+        PublicKeyCredentialCreationOptions request = publicKeyCredentialCreationOptions(this.relyingParty, user);
+        String challenge = request.getChallenge().getBase64Url();
+
+        // Todo: token = user.webAuthIdentifier
+        // 1) get or generate that token and return it to frontend
+        // 1b) since we can retrieve the user by hash, we can retrieve the token from the user and apply it to the challenge)
+        //     later on in the PUT we can do the same: use hash to retrieve user --> get token -->  IS THIS SECURE???
+        //     The webAuthnIdentifier from the user object could be reused to generate a token
+        // 2) use someting else (hash?)
+        // IF 1b is not working: Generate a new Token pass it down to new Challenge() and return it as payload
+
+        // Todo: create token, it seems to be used to fetch the challenge in the next step
+        //        challengeRepository.save(new Challenge(token, challenge));
+        return ResponseEntity.status(200).body(request);
+    }
+
+    // SP-Flow (Step 2) - IDP frontend calls this endpoint to get started. It passes the token along
     @PostMapping("idp/security/webauthn/registration")
     @Hidden
     public ResponseEntity idpWebAuthnRegistration(@RequestBody Map<String, String> body) throws Base64UrlException {
@@ -1265,6 +1306,7 @@ public class UserController implements UserAuthentication {
     /*
      * See https://github.com/Yubico/java-webauthn-server
      */
+    // SP-Flow (Step 3) - Finalizing
     @PutMapping("idp/security/webauthn/registration")
     @Hidden
     public ResponseEntity idpWebAuthn(HttpServletResponse response,

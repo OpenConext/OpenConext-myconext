@@ -26,6 +26,12 @@ export const webAuthnStartRegistration = (token: string) =>
         { method: 'POST', body: { token } },
     );
 
+export const webAuthnStartStepupRegistration = (hash: string) =>
+    apiFetch('/myconext/api/idp/security/webauthn/stepup-registration', {
+        method: 'POST',
+        body: { hash },
+    });
+
 // `credentials` is a JSON *string*: the server parses it itself.
 export const webAuthnFinishRegistration = (
     token: string,
