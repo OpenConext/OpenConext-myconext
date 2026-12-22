@@ -1277,6 +1277,9 @@ public class UserController implements UserAuthentication {
         // IF 1b is not working: Generate a new Token pass it down to new Challenge() and return it as payload
 
         // Todo: VERIFY -- is it secure to use the hash to fetch the challenge? (should be ok)
+        // The user might have started the registration already (and cancelled it). Need to prevent duplicates
+        challengeRepository.findByToken(hash)
+                .ifPresent(existingChallenge -> challengeRepository.delete(existingChallenge));
         challengeRepository.save(new Challenge(hash, challenge));
         return ResponseEntity.status(200).body(request);
     }
@@ -1321,6 +1324,55 @@ public class UserController implements UserAuthentication {
                     .orElse(this.myGuiRedirectUrl);
             return ResponseEntity.status(201).body(Collections.singletonMap("location", redirectUrl + "/security"));
         }
+    }
+
+    // IDP-Flow (step 2) - Finalizing. The "token" in the body is the hash of the SamlAuthenticationRequest
+    @PutMapping("idp/security/webauthn/stepup-registration")
+    @Hidden
+    public ResponseEntity idpWebAuthnStepupRegistrationFinish(HttpServletResponse response,
+                                                              @RequestBody Map<String, Object> body) throws IOException, Base64UrlException, RegistrationFailedException, NoSuchFieldException, IllegalAccessException {
+        String hash = (String) body.get("token");
+        if (!StringUtils.hasText(hash)) {
+            throw new ExpiredAuthenticationException("Expired authentication request");
+        }
+        SamlAuthenticationRequest samlAuthenticationRequest = authenticationRequestRepository
+                .findByHashAndNotExpiredAndUserAuthenticated(hash)
+                .orElseThrow(() -> new ExpiredAuthenticationException("Expired authentication request"));
+
+        String userId = samlAuthenticationRequest.getUserId();
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+
+        String name = (String) body.get("name");
+        String credentials = (String) body.get("credentials");
+        PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc =
+                PublicKeyCredential.parseRegistrationResponseJson(credentials);
+
+        PublicKeyCredentialCreationOptions request = this.publicKeyCredentialCreationOptions(this.relyingParty, user);
+        //Needed to succeed the validation
+        Challenge challenge = challengeRepository.findByToken(hash)
+                .orElseThrow(() -> new ForbiddenException("Challenge not found"));
+        this.restoreChallenge(request, ByteArray.fromBase64Url(challenge.getChallenge()));
+        challengeRepository.delete(challenge);
+
+        RegistrationResult result = this.relyingParty.finishRegistration(FinishRegistrationOptions.builder()
+                .request(request)
+                .response(pkc)
+                .build());
+        PublicKeyCredentialDescriptor keyId = result.getKeyId();
+        ByteArray publicKeyCose = result.getPublicKeyCose();
+
+        user.addPublicKeyCredential(keyId, publicKeyCose, name);
+        activityRecorder.record(user, PASSKEY_ADDED, ActivityContext.of(ActivityContext.NAME, name));
+
+        logWithContext(user, "add", "webauthn_key", LOG, "Created publicKeyCredential " + name);
+
+        Cookie loginPreferenceCookie = new Cookie("login_preference", LoginOptions.FIDO.getValue());
+        loginPreferenceCookie.setMaxAge(365 * 60 * 60 * 24);
+        loginPreferenceCookie.setSecure(secureCookie);
+        loginPreferenceCookie.setPath("/");
+        response.addCookie(loginPreferenceCookie);
+
+        return ResponseEntity.status(201).body(Collections.singletonMap("location", this.magicLinkUrl + "?h=" + hash));
     }
 
     private ResponseEntity doIdpWebAuthn(HttpServletResponse response, Map<String, Object> body) throws IOException, Base64UrlException, RegistrationFailedException, NoSuchFieldException, IllegalAccessException {

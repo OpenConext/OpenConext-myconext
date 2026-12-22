@@ -1,13 +1,17 @@
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { useMutation } from '@tanstack/react-query';
 
-import { webAuthnStartStepupRegistration } from '../../api';
+import {
+    ExpiredStepupRegistrationError,
+    registerStepupSecurityKey,
+} from '../../api';
 import { ErrorAlert, LoadingButton, LoginContainer } from '../../components';
 import I18n from '../../locale/I18n';
 import styles from './route.module.scss';
 
 export default function SetupWebAuthn() {
+    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const hash = searchParams.get('h') ?? '';
 
@@ -17,7 +21,15 @@ export default function SetupWebAuthn() {
         isSuccess,
         isError,
     } = useMutation({
-        mutationFn: () => webAuthnStartStepupRegistration(hash),
+        mutationFn: () => registerStepupSecurityKey(hash),
+        onSuccess: (location) => {
+            window.location.href = location;
+        },
+        onError: (error) => {
+            if (error instanceof ExpiredStepupRegistrationError) {
+                navigate('/expired', { replace: true });
+            }
+        },
     });
 
     if (!hash) {

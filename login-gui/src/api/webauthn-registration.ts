@@ -16,6 +16,8 @@ export type WebAuthnRegistrationFinishResponse = {
 
 export class InvalidRegistrationTokenError extends Error {}
 
+export class ExpiredStepupRegistrationError extends Error {}
+
 export type SecurityKeyRegistration =
     | { status: 'registered'; location: string }
     | { status: 'alreadyRegistered' };
@@ -27,10 +29,21 @@ export const webAuthnStartRegistration = (token: string) =>
     );
 
 export const webAuthnStartStepupRegistration = (hash: string) =>
-    apiFetch('/myconext/api/idp/security/webauthn/stepup-registration', {
-        method: 'POST',
-        body: { hash },
-    });
+    apiFetch<WebAuthnRegistrationOptions>(
+        '/myconext/api/idp/security/webauthn/stepup-registration',
+        { method: 'POST', body: { hash } },
+    );
+
+// The server expects the hash as `token` to stay compatible with the SP flow.
+export const webAuthnFinishStepupRegistration = (
+    hash: string,
+    credentials: string,
+    request: WebAuthnRegistrationOptions,
+) =>
+    apiFetch<WebAuthnRegistrationFinishResponse>(
+        '/myconext/api/idp/security/webauthn/stepup-registration',
+        { method: 'PUT', body: { token: hash, credentials, request } },
+    );
 
 // `credentials` is a JSON *string*: the server parses it itself.
 export const webAuthnFinishRegistration = (
@@ -81,4 +94,34 @@ export const registerSecurityKey = async (
         request,
     );
     return { status: 'registered', location };
+};
+
+export const registerStepupSecurityKey = async (
+    hash: string,
+): Promise<string> => {
+    let request: WebAuthnRegistrationOptions;
+    try {
+        request = await webAuthnStartStepupRegistration(hash);
+    } catch (error) {
+        if (error instanceof Response && error.status === 400) {
+            throw new ExpiredStepupRegistrationError();
+        }
+        throw error;
+    }
+
+    let credentials: PublicKeyCredentialWithAttestationJSON;
+    try {
+        credentials = await create({ publicKey: request });
+    } catch (error) {
+        console.error('WebAuthn credential creation failed', error);
+        throw error;
+    }
+
+    const { location } = await webAuthnFinishStepupRegistration(
+        hash,
+        // rawId is not supported server-side
+        JSON.stringify({ ...credentials, rawId: undefined }),
+        request,
+    );
+    return location;
 };
