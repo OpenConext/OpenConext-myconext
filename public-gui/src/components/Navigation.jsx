@@ -1,4 +1,3 @@
-import {useEffect, useState} from "react";
 import I18n from "../locale/I18n";
 import "./Navigation.scss"
 import {stopEvent} from "../utils/Utils.js";
@@ -13,16 +12,11 @@ export const Navigation = ({mobile, path}) => {
 
     const config = useAppStore((state) => state.config);
 
-    const [tab, setTab] = useState("");
     const navigate = useNavigate();
-
-    useEffect(() => {
-        setTab(path.substring(1));
-    }, [path]);
+    const tab = path.substring(1);
 
     const doNavigate = (e, tabName) => {
         stopEvent(e);
-        setTab(tabName);
         navigate(`/${tabName}`)
     }
 
