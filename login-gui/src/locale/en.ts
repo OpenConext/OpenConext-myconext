@@ -235,7 +235,11 @@ const en: AppTranslation = {
         explanation:
             'Press the button below to add a security key to your eduID. Please follow the instructions given by your browser.',
         submit: 'Start',
-        error: "The security key couldn't be added. Please try again.",
+        error: {
+            generic: "The security key couldn't be added. Please try again.",
+            keyAlreadyExist:
+                'This device is already registered for this account. Try again with a different device, such as a YubiKey or another browser, or go back and register the eduID app as MFA.',
+        },
     },
     useApp: {
         title: 'Check your {{productName}} app',
@@ -278,6 +282,7 @@ const en: AppTranslation = {
     setupWebAuthn: {
         title: 'Set up a passkey',
         description: 'Placeholder: passkey setup is coming soon.',
+        back: 'Back',
         name: 'Passkey name',
         namePlaceholder: 'e.g. my red Yubikey',
     },

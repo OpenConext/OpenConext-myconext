@@ -26,7 +26,9 @@ export default function WebAuthn() {
             <div className={styles.content}>
                 <p>{I18n.t('addWebAuthn.explanation')}</p>
                 {isError && (
-                    <ErrorAlert>{I18n.t('addWebAuthn.error')}</ErrorAlert>
+                    <ErrorAlert>
+                        {I18n.t('addWebAuthn.error.generic')}
+                    </ErrorAlert>
                 )}
                 <LoadingButton
                     type="button"

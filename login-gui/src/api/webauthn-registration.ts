@@ -18,6 +18,13 @@ export class InvalidRegistrationTokenError extends Error {}
 
 export class ExpiredStepupRegistrationError extends Error {}
 
+export class SecurityKeyAlreadyRegisteredError extends Error {}
+
+const isSecurityKeyAlreadyRegisteredError = (error: unknown): boolean =>
+    error instanceof DOMException &&
+    error.name === 'InvalidStateError' &&
+    error.code === DOMException.INVALID_STATE_ERR;
+
 export type SecurityKeyRegistration =
     | { status: 'registered'; location: string }
     | { status: 'alreadyRegistered' };
@@ -115,6 +122,9 @@ export const registerStepupSecurityKey = async (
     try {
         credentials = await create({ publicKey: request });
     } catch (error) {
+        if (isSecurityKeyAlreadyRegisteredError(error)) {
+            throw new SecurityKeyAlreadyRegisteredError();
+        }
         console.error('WebAuthn credential creation failed', error);
         throw error;
     }

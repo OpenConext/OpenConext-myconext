@@ -235,7 +235,12 @@ const nl: AppTranslation = {
         explanation:
             'Druk op de knop hieronder om een beveiligingssleutel toe te voegen aan je eduID. Volg daarbij de instructies van je browser op.',
         submit: 'Start',
-        error: 'De beveiligingssleutel kon niet worden toegevoegd. Probeer het opnieuw.',
+        error: {
+            generic:
+                'De beveiligingssleutel kon niet worden toegevoegd. Probeer het opnieuw.',
+            keyAlreadyExist:
+                'Dit apparaat is al geregistreerd voor dit account. Probeer het opnieuw met een ander apparaat, zoals een YubiKey of een andere browser, of ga terug en registreer de eduID app als MFA.',
+        },
     },
     useApp: {
         title: 'Controleer je {{productName}} app',
@@ -279,6 +284,7 @@ const nl: AppTranslation = {
         title: 'Passkey instellen',
         description:
             'Placeholder: het instellen van een passkey komt binnenkort.',
+        back: 'Terug',
         name: 'Naam van passkey',
         namePlaceholder: 'bijv. mijn rode Yubikey',
     },

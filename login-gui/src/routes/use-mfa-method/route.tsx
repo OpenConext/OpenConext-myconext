@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { DeviceMobileIcon, KeyIcon } from '@phosphor-icons/react';
 import type { IconProps } from '@phosphor-icons/react';
 
-import { useMfaMethodsByHash } from '../../api';
+import { useMfaMethodsByHash, useUserInfoByHash } from '../../api';
 import {
     ErrorAlert,
     ItemList,
@@ -12,7 +12,11 @@ import {
     Spinner,
 } from '../../components';
 import I18n from '../../locale/I18n';
-import { type LoginMethod, isLoginMethod } from '../../utils/loginMethods';
+import {
+    type LoginMethod,
+    isLoginMethod,
+    loginMethodPath,
+} from '../../utils/loginMethods';
 
 type MfaMethod = Extract<LoginMethod, 'useApp' | 'useWebAuthn'>;
 
@@ -25,16 +29,29 @@ const isMfaMethod = (method: string): method is MfaMethod =>
     isLoginMethod(method) && method in MFA_ICONS;
 
 export default function UseMfaMethod() {
+    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const hash = searchParams.get('h') ?? '';
+    const id = searchParams.get('id') ?? '';
 
     const { data: methods, isPending, isError } = useMfaMethodsByHash(hash);
+    const { data: userInfo } = useUserInfoByHash(hash);
 
-    if (!hash) {
+    if (!hash || !id) {
         return <Navigate to="/expired" replace />;
     }
 
     const options = methods?.filter(isMfaMethod) ?? [];
+
+    const selectMethod = (method: MfaMethod) => {
+        // TODO: the app option is not wired up yet
+        if (method !== 'useWebAuthn' || !userInfo?.email) {
+            return;
+        }
+        navigate(loginMethodPath(method, id), {
+            state: { email: userInfo.email },
+        });
+    };
 
     return (
         <LoginContainer
@@ -50,8 +67,7 @@ export default function UseMfaMethod() {
                             key: option,
                             icon: MFA_ICONS[option],
                             label: I18n.t(`useMfaMethod.${option}`),
-                            // Listing only for now: starting a method needs the authentication request id, which the redirect doesn't provide.
-                            onClick: () => undefined,
+                            onClick: () => selectMethod(option),
                         }))}
                     />
                 )

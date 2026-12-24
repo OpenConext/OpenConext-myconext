@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import {
     ExpiredStepupRegistrationError,
+    SecurityKeyAlreadyRegisteredError,
     registerStepupSecurityKey,
 } from '../../api';
 import { ErrorAlert, LoadingButton, LoginContainer } from '../../components';
@@ -23,6 +24,7 @@ export default function SetupWebAuthn() {
         isPending,
         isSuccess,
         isError,
+        error,
     } = useMutation({
         mutationFn: (passkeyName: string) =>
             registerStepupSecurityKey(hash, passkeyName),
@@ -56,6 +58,8 @@ export default function SetupWebAuthn() {
             title={I18n.t('setupWebAuthn.title')}
             description={I18n.t('setupWebAuthn.description')}
             headerAlign="start"
+            onBack={() => navigate(`/app-required?${searchParams.toString()}`)}
+            backLabel={I18n.t('setupWebAuthn.back')}
         >
             <form className={styles.content} onSubmit={handleSubmit}>
                 <Field>
@@ -74,7 +78,11 @@ export default function SetupWebAuthn() {
                     />
                 </Field>
                 {isError && (
-                    <ErrorAlert>{I18n.t('addWebAuthn.error')}</ErrorAlert>
+                    <ErrorAlert>
+                        {error instanceof SecurityKeyAlreadyRegisteredError
+                            ? I18n.t('addWebAuthn.error.keyAlreadyExist')
+                            : I18n.t('addWebAuthn.error.generic')}
+                    </ErrorAlert>
                 )}
                 <LoadingButton
                     type="submit"

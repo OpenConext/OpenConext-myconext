@@ -515,6 +515,7 @@ public class GuestIdpAuthenticationRequestFilter extends OncePerRequestFilter {
         if (samlAuthenticationRequest.isMfaProfileRequired() && !samlAuthenticationRequest.isMfaSatisfied() && !StringUtils.hasText(force)) {
             if (user.hasSecondFactor()) {
                 response.sendRedirect(loginGuiRedirectUrl + "/use-mfa-method?h=" + hash +
+                        "&id=" + samlAuthenticationRequest.getId() +
                         "&redirect=" + URLEncoder.encode(this.magicLinkUrl, charSet));
             } else {
                 response.sendRedirect(loginGuiRedirectUrl + "/app-required?h=" + hash +

@@ -37,7 +37,7 @@ export default function AppRequired() {
     return (
         <AppRequiredView
             serviceName={service.name}
-            passkeyUrl={`/setup-webauthn?h=${encodeURIComponent(hash)}`}
+            passkeyUrl={`/setup-webauthn?${searchParams.toString()}`}
             onDownload={() => navigate(`/getapp?h=${encodeURIComponent(hash)}`)}
             onRefuse={() => {
                 window.location.href = proceedUrl;
