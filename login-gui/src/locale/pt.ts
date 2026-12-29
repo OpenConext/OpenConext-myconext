@@ -295,6 +295,10 @@ const pt: AppTranslation = {
         useWebAuthn: 'Use your security key',
         cannotUseApp: "Can't use the {{productName}} app?",
         abort: 'Abort login',
+        abortWarningTitle: 'Abort login',
+        abortWarning: "If you abort, you can't log in to {{serviceName}}.",
+        confirmAbort: 'Yes, abort',
+        cancelAbort: 'Back to login',
     },
     stepup: {
         title: 'Almost there',

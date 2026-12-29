@@ -297,6 +297,11 @@ const nl: AppTranslation = {
         useWebAuthn: 'Gebruik je beveiligingssleutel',
         cannotUseApp: 'Kun je de {{productName}} app niet gebruiken?',
         abort: 'Inloggen afbreken',
+        abortWarningTitle: 'Inloggen afbreken',
+        abortWarning:
+            'Als je het inloggen afbreekt, kun je niet inloggen op {{serviceName}}.',
+        confirmAbort: 'Ja, afbreken',
+        cancelAbort: 'Terug naar inloggen',
     },
     stepup: {
         title: 'Je bent er bijna',
