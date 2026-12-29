@@ -295,6 +295,8 @@ const nl: AppTranslation = {
         error: 'Inlogopties laden mislukt. Probeer het opnieuw.',
         useApp: 'Gebruik de {{productName}} app',
         useWebAuthn: 'Gebruik je beveiligingssleutel',
+        cannotUseApp: 'Kun je de {{productName}} app niet gebruiken?',
+        abort: 'Inloggen afbreken',
     },
     stepup: {
         title: 'Je bent er bijna',

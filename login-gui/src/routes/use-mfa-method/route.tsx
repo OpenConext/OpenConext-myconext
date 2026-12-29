@@ -3,8 +3,14 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { DeviceMobileIcon, KeyIcon } from '@phosphor-icons/react';
 import type { IconProps } from '@phosphor-icons/react';
+import { Button } from '@surfnet/curve-react';
+import { useQuery } from '@tanstack/react-query';
 
-import { useMfaMethodsByHash, useUserInfoByHash } from '../../api';
+import {
+    configQueryOptions,
+    useMfaMethodsByHash,
+    useUserInfoByHash,
+} from '../../api';
 import {
     ErrorAlert,
     ItemList,
@@ -17,6 +23,8 @@ import {
     isLoginMethod,
     loginMethodPath,
 } from '../../utils/loginMethods';
+import { getProceedUrl } from '../../utils/sso';
+import styles from './route.module.scss';
 
 type MfaMethod = Extract<LoginMethod, 'useApp' | 'useWebAuthn'>;
 
@@ -36,12 +44,14 @@ export default function UseMfaMethod() {
 
     const { data: methods, isPending, isError } = useMfaMethodsByHash(hash);
     const { data: userInfo } = useUserInfoByHash(hash);
+    const { data: config } = useQuery(configQueryOptions);
 
     if (!hash || !id) {
         return <Navigate to="/expired" replace />;
     }
 
     const options = methods?.filter(isMfaMethod) ?? [];
+    const proceedUrl = getProceedUrl(searchParams, config?.magicLinkUrl ?? '');
 
     const selectMethod = (method: MfaMethod) => {
         // TODO: the app option is not wired up yet
@@ -57,6 +67,24 @@ export default function UseMfaMethod() {
         <LoginContainer
             title={I18n.t('useMfaMethod.title')}
             description={I18n.t('useMfaMethod.description')}
+            footer={
+                proceedUrl && (
+                    <>
+                        <p>{I18n.t('useMfaMethod.cannotUseApp')}</p>
+                        <Button
+                            variant="link"
+                            type="button"
+                            className={styles.abort}
+                            data-testid="use-mfa-method-abort"
+                            onClick={() => {
+                                window.location.href = proceedUrl;
+                            }}
+                        >
+                            {I18n.t('useMfaMethod.abort')}
+                        </Button>
+                    </>
+                )
+            }
         >
             {isPending ? (
                 <Spinner />

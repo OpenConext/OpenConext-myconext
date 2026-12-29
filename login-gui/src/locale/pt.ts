@@ -293,6 +293,8 @@ const pt: AppTranslation = {
         error: 'Failed to load login options. Please try again.',
         useApp: 'Use the {{productName}} app',
         useWebAuthn: 'Use your security key',
+        cannotUseApp: "Can't use the {{productName}} app?",
+        abort: 'Abort login',
     },
     stepup: {
         title: 'Almost there',
