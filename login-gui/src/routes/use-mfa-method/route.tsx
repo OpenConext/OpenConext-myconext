@@ -67,8 +67,7 @@ export default function UseMfaMethod() {
     const proceedUrl = getProceedUrl(searchParams, config?.magicLinkUrl ?? '');
 
     const selectMethod = (method: MfaMethod) => {
-        // TODO: the app option is not wired up yet
-        if (method !== 'useWebAuthn' || !userInfo?.email) {
+        if (!userInfo?.email) {
             return;
         }
         navigate(loginMethodPath(method, id), {
